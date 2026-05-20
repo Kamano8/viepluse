@@ -1,0 +1,521 @@
+{% extends 'base_dashboard.html' %}
+{% load static %}
+{% block titre_page %}Pharmacie{% endblock %}
+{% block sous_titre_page %}{{ hopital.nom }}{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+<style>
+.stock-barre-wrapper {
+  height: 6px; background: #F0F2F5;
+  border-radius: 3px; overflow: hidden;
+  margin-top: 4px;
+}
+.stock-barre {
+  height: 100%; border-radius: 3px;
+  transition: width 0.5s ease;
+}
+.stock-ok .stock-barre { background: var(--vert-sante); }
+.stock-bas .stock-barre { background: var(--orange-alerte); }
+.stock-critique .stock-barre { background: var(--rouge-urgence); }
+.stock-vide .stock-barre { background: #BDC3C7; width: 0% !important; }
+</style>
+{% endblock %}
+
+{% block contenu_page %}
+
+<!-- Stats -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="kpi-card bleu" style="padding:14px">
+      <div class="kpi-icon text-primary" style="font-size:22px">
+        <i class="fa fa-pills"></i>
+      </div>
+      <div>
+        <div class="kpi-valeur" style="font-size:22px">
+          {{ stats.total_references }}
+        </div>
+        <div class="kpi-label">Références en stock</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="kpi-card rouge" style="padding:14px">
+      <div class="kpi-icon text-danger" style="font-size:22px">
+        <i class="fa fa-triangle-exclamation"></i>
+      </div>
+      <div>
+        <div class="kpi-valeur" style="font-size:22px">
+          {{ stats.alertes_critiques }}
+        </div>
+        <div class="kpi-label">Alertes critiques</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="kpi-card orange" style="padding:14px">
+      <div class="kpi-icon text-warning" style="font-size:22px">
+        <i class="fa fa-ban"></i>
+      </div>
+      <div>
+        <div class="kpi-valeur" style="font-size:22px">
+          {{ stats.ruptures }}
+        </div>
+        <div class="kpi-label">Ruptures de stock</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="kpi-card vert" style="padding:14px">
+      <div class="kpi-icon text-success" style="font-size:22px">
+        <i class="fa fa-truck"></i>
+      </div>
+      <div>
+        <div class="kpi-valeur" style="font-size:22px">
+          {{ stats.commandes_en_cours }}
+        </div>
+        <div class="kpi-label">Commandes en cours</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Filtres + Actions -->
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+  <form method="GET" class="d-flex gap-2 flex-wrap">
+    <input type="text" name="q" value="{{ filtres.q }}"
+           class="form-control" style="width:200px"
+           placeholder="Rechercher médicament...">
+    <select name="categorie" class="form-select" style="width:180px"
+            onchange="this.form.submit()">
+      <option value="">Toutes catégories</option>
+      {% for code, label in categories %}
+      <option value="{{ code }}"
+              {% if filtres.categorie == code %}selected{% endif %}>
+        {{ label }}
+      </option>
+      {% endfor %}
+    </select>
+    <a href="?alerte=critique"
+       class="btn {% if filtres.alerte == 'critique' %}btn-danger{% else %}btn-outline-danger{% endif %}">
+      <i class="fa fa-triangle-exclamation me-1"></i>
+      Critiques ({{ stats.alertes_critiques }})
+    </a>
+    <button type="submit" class="btn btn-outline-primary">
+      <i class="fa fa-magnifying-glass"></i>
+    </button>
+  </form>
+
+  <div class="d-flex gap-2">
+    <a href="{% url 'pharmacie_commandes' %}"
+       class="btn btn-outline-primary">
+      <i class="fa fa-truck me-2"></i>Commandes
+    </a>
+    <button class="btn btn-primary"
+            onclick="ouvrirModalAjouter()">
+      <i class="fa fa-plus me-2"></i>Ajouter médicament
+    </button>
+  </div>
+</div>
+
+<!-- Tableau inventaire -->
+<div class="panel">
+  <div class="panel-body p-0">
+    <table class="tableau-viepluse">
+      <thead>
+        <tr>
+          <th>Médicament</th>
+          <th>Catégorie</th>
+          <th>Stock actuel</th>
+          <th>Niveau</th>
+          <th>Seuil alerte</th>
+          <th>Péremption</th>
+          <th>Statut</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for stock in stocks %}
+        <tr class="{% if stock.alerte_active %}table-warning{% endif %}">
+          <td>
+            <div class="fw-semibold">{{ stock.medicament.nom_dci }}</div>
+            {% if stock.medicament.nom_commercial %}
+            <small class="text-muted">
+              {{ stock.medicament.nom_commercial }}
+            </small>
+            {% endif %}
+            {% if stock.medicament.liste_oms %}
+            <span class="badge bg-info ms-1"
+                  style="font-size:9px">OMS</span>
+            {% endif %}
+          </td>
+          <td>
+            <span class="badge bg-light text-dark" style="font-size:11px">
+              {{ stock.medicament.get_categorie_display }}
+            </span>
+          </td>
+          <td>
+            <span class="fw-bold {% if stock.quantite == 0 %}text-danger{% elif stock.alerte_active %}text-warning{% else %}text-success{% endif %}">
+              {{ stock.quantite }}
+            </span>
+            <span class="text-muted small">
+              {{ stock.medicament.unite }}(s)
+            </span>
+          </td>
+          <td style="min-width:120px">
+            <div class="stock-barre-wrapper stock-{{ stock.statut_stock }}">
+              <div class="stock-barre"
+                   style="width:{{ stock.pourcentage_stock }}%">
+              </div>
+            </div>
+            <small class="text-muted">
+              {{ stock.pourcentage_stock }}%
+            </small>
+          </td>
+          <td>{{ stock.seuil_minimum }} {{ stock.medicament.unite }}(s)</td>
+          <td>
+            {% if stock.date_peremption %}
+              <span class="small">
+                {{ stock.date_peremption|date:"d/m/Y" }}
+              </span>
+            {% else %}
+              <span class="text-muted">—</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if stock.quantite == 0 %}
+              <span class="badge bg-danger">Rupture</span>
+            {% elif stock.alerte_active %}
+              <span class="badge bg-warning text-dark">Critique</span>
+            {% else %}
+              <span class="badge bg-success">OK</span>
+            {% endif %}
+          </td>
+          <td>
+            <div class="d-flex gap-1">
+              <button class="btn-action valider"
+                      title="Ajouter stock"
+                      onclick="ouvrirModalModifier(
+                        {{ stock.id }},
+                        '{{ stock.medicament.nom_dci|escapejs }}',
+                        {{ stock.quantite }},
+                        {{ stock.seuil_minimum }}
+                      )">
+                <i class="fa fa-plus"></i>
+              </button>
+              <button class="btn-action modifier"
+                      title="Commander"
+                      onclick="ouvrirModalCommander(
+                        {{ stock.id }},
+                        '{{ stock.medicament.nom_dci|escapejs }}'
+                      )">
+                <i class="fa fa-truck"></i>
+              </button>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="8" class="text-center py-5 text-muted">
+            <i class="fa fa-pills fa-3x mb-3 d-block"></i>
+            Aucun médicament en stock
+            <div class="mt-3">
+              <button class="btn btn-primary"
+                      onclick="ouvrirModalAjouter()">
+                <i class="fa fa-plus me-2"></i>
+                Ajouter le premier médicament
+              </button>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Modal Ajouter médicament -->
+<div class="modal fade" id="modalAjouter" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header bg-primary text-white">
+        <h5 class="modal-title fw-bold">
+          <i class="fa fa-plus me-2"></i>Ajouter un médicament
+        </h5>
+        <button type="button" class="btn-close btn-close-white"
+                data-bs-dismiss="modal"></button>
+      </div>
+      <form method="POST" action="{% url 'pharmacie_ajouter_stock' %}">
+        {% csrf_token %}
+        <div class="modal-body">
+          <div class="row g-3">
+            <div class="col-12">
+              <label class="form-label fw-semibold">Nom DCI *</label>
+              <input type="text" name="nom_dci" class="form-control"
+                     required placeholder="Ex: Paracétamol">
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-semibold">
+                Nom commercial
+              </label>
+              <input type="text" name="nom_commercial"
+                     class="form-control"
+                     placeholder="Ex: Doliprane">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Catégorie</label>
+              <select name="categorie" class="form-select">
+                {% for code, label in categories %}
+                <option value="{{ code }}">{{ label }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Unité</label>
+              <select name="unite" class="form-select">
+                <option value="comprimé">Comprimé</option>
+                <option value="gélule">Gélule</option>
+                <option value="flacon">Flacon</option>
+                <option value="ampoule">Ampoule</option>
+                <option value="sachet">Sachet</option>
+                <option value="tube">Tube</option>
+                <option value="seringue">Seringue</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">
+                Quantité initiale *
+              </label>
+              <input type="number" name="quantite"
+                     class="form-control" min="0" value="0" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">
+                Seuil d'alerte
+              </label>
+              <input type="number" name="seuil_minimum"
+                     class="form-control" min="1" value="10">
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary"
+                  data-bs-dismiss="modal">Annuler</button>
+          <button type="submit" class="btn btn-primary fw-bold">
+            <i class="fa fa-save me-2"></i>Enregistrer
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Modifier stock -->
+<div class="modal fade" id="modalModifier" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header bg-success text-white">
+        <h5 class="modal-title fw-bold">
+          <i class="fa fa-plus me-2"></i>
+          Modifier stock — <span id="modal-med-nom"></span>
+        </h5>
+        <button type="button" class="btn-close btn-close-white"
+                data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3 text-center">
+          <div class="text-muted small">Stock actuel</div>
+          <div class="fw-bold fs-2" id="stock-actuel-display">0</div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Action</label>
+          <div class="d-flex gap-2">
+            <button type="button"
+                    class="btn btn-outline-success flex-fill"
+                    onclick="setAction('ajouter')">
+              <i class="fa fa-plus me-1"></i>Ajouter
+            </button>
+            <button type="button"
+                    class="btn btn-outline-danger flex-fill"
+                    onclick="setAction('retirer')">
+              <i class="fa fa-minus me-1"></i>Retirer
+            </button>
+            <button type="button"
+                    class="btn btn-outline-warning flex-fill"
+                    onclick="setAction('ajuster')">
+              <i class="fa fa-sliders me-1"></i>Ajuster
+            </button>
+          </div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">
+            Quantité <span id="label-action">à ajouter</span>
+          </label>
+          <input type="number" id="input-quantite"
+                 class="form-control form-control-lg text-center"
+                 min="0" value="0">
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">
+            Seuil d'alerte minimum
+          </label>
+          <input type="number" id="input-seuil"
+                 class="form-control" min="1">
+        </div>
+        <input type="hidden" id="stock-id-modal">
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary"
+                data-bs-dismiss="modal">Annuler</button>
+        <button type="button" class="btn btn-success fw-bold"
+                onclick="sauvegarderStock()">
+          <i class="fa fa-save me-2"></i>Enregistrer
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Commander -->
+<div class="modal fade" id="modalCommander" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header bg-warning text-dark">
+        <h5 class="modal-title fw-bold">
+          <i class="fa fa-truck me-2"></i>
+          Commander — <span id="modal-cmd-nom"></span>
+        </h5>
+        <button type="button" class="btn-close"
+                data-bs-dismiss="modal"></button>
+      </div>
+      <form method="POST" action="{% url 'pharmacie_creer_commande' %}">
+        {% csrf_token %}
+        <input type="hidden" name="stock_id" id="stock-id-cmd">
+        <div class="modal-body">
+          <div class="row g-3">
+            <div class="col-12">
+              <label class="form-label fw-semibold">
+                Quantité à commander *
+              </label>
+              <input type="number" name="quantite_commandee"
+                     class="form-control" min="1" value="50" required>
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-semibold">Fournisseur</label>
+              <input type="text" name="fournisseur"
+                     class="form-control"
+                     placeholder="Nom du fournisseur...">
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-semibold">
+                Date de livraison prévue
+              </label>
+              <input type="date" name="date_livraison"
+                     class="form-control">
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-semibold">Notes</label>
+              <textarea name="notes" class="form-control"
+                        rows="2"></textarea>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary"
+                  data-bs-dismiss="modal">Annuler</button>
+          <button type="submit" class="btn btn-warning fw-bold text-dark">
+            <i class="fa fa-truck me-2"></i>Passer la commande
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let actionStock = 'ajouter';
+let modalAjouter, modalModifier, modalCommander;
+
+document.addEventListener('DOMContentLoaded', () => {
+  modalAjouter = new bootstrap.Modal(
+    document.getElementById('modalAjouter')
+  );
+  modalModifier = new bootstrap.Modal(
+    document.getElementById('modalModifier')
+  );
+  modalCommander = new bootstrap.Modal(
+    document.getElementById('modalCommander')
+  );
+});
+
+function ouvrirModalAjouter() { modalAjouter.show(); }
+
+function ouvrirModalModifier(id, nom, quantite, seuil) {
+  document.getElementById('stock-id-modal').value = id;
+  document.getElementById('modal-med-nom').textContent = nom;
+  document.getElementById('stock-actuel-display').textContent = quantite;
+  document.getElementById('input-quantite').value = 0;
+  document.getElementById('input-seuil').value = seuil;
+  setAction('ajouter');
+  modalModifier.show();
+}
+
+function ouvrirModalCommander(id, nom) {
+  document.getElementById('stock-id-cmd').value = id;
+  document.getElementById('modal-cmd-nom').textContent = nom;
+  modalCommander.show();
+}
+
+function setAction(action) {
+  actionStock = action;
+  const labels = {
+    ajouter: 'à ajouter',
+    retirer: 'à retirer',
+    ajuster: 'total souhaité'
+  };
+  document.getElementById('label-action').textContent =
+    labels[action];
+
+  // Colorer bouton actif
+  document.querySelectorAll('.btn-outline-success, .btn-outline-danger, .btn-outline-warning').forEach(b => {
+    b.classList.remove('active');
+  });
+}
+
+async function sauvegarderStock() {
+  const stockId = document.getElementById('stock-id-modal').value;
+  const quantite = parseInt(
+    document.getElementById('input-quantite').value
+  );
+  const seuil = parseInt(
+    document.getElementById('input-seuil').value
+  );
+
+  const resp = await fetch(
+    `/pharmacie/stock/${stockId}/modifier/`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-CSRFToken': getCsrf()
+    },
+    body: JSON.stringify({
+      action: actionStock,
+      quantite: quantite,
+      seuil_minimum: seuil
+    })
+  });
+
+  const data = await resp.json();
+  if (data.success) {
+    showToast(data.message, 'success');
+    modalModifier.hide();
+    setTimeout(() => location.reload(), 1500);
+  } else {
+    showToast(data.message || 'Erreur', 'error');
+  }
+}
+</script>
+{% endblock %}

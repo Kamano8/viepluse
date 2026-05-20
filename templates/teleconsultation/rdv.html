@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ titre_page }}{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <h1 class="text-center">{{ titre_page }}</h1>
+
+    {% if consultations.exists %}
+        <div class="table-responsive">
+            <table class="table table-striped">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Heure</th>
+                        <th>Médecin/Patient</th>
+                        <th>Statut</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for consultation in consultations %}
+                    <tr>
+                        <td>{{ consultation.date_heure|date:"d/m/Y" }}</td>
+                        <td>{{ consultation.date_heure|time:"H:i" }}</td>
+                        <td>
+                            {% if user.role == 'MEDECIN' %}
+                                {{ consultation.patient.get_full_name }}
+                            {% else %}
+                                Dr. {{ consultation.medecin.get_full_name }}
+                            {% endif %}
+                        </td>
+                        <td>{{ consultation.get_statut_display }}</td>
+                        <td>
+                            <a href="{% url 'teleconsultation_detail_rdv' consultation.code_session %}" class="btn btn-primary btn-sm">Détails</a>
+                            {% if consultation.statut == 'PLANIFIEE' %}
+                                <a href="{% url 'teleconsultation_rejoindre_appel' consultation.code_session %}" class="btn btn-success btn-sm">Rejoindre</a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <p class="text-center">Aucune téléconsultation trouvée.</p>
+    {% endif %}
+</div>
+{% endblock %}

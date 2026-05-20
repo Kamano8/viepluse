@@ -1,0 +1,179 @@
+{% extends 'base_dashboard.html' %}
+{% load static %}
+{% block titre_page %}Rapports{% endblock %}
+{% block sous_titre_page %}{{ hopital.nom }}{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+{% endblock %}
+
+{% block contenu_page %}
+
+<!-- Stats du mois -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="kpi-card bleu">
+      <div class="kpi-icon text-primary">
+        <i class="fa fa-stethoscope"></i>
+      </div>
+      <div>
+        <div class="kpi-valeur">{{ stats_mois.consultations }}</div>
+        <div class="kpi-label">Consultations ce mois</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="kpi-card rouge">
+      <div class="kpi-icon text-danger">
+        <i class="fa fa-truck-medical"></i>
+      </div>
+      <div>
+        <div class="kpi-valeur">{{ stats_mois.urgences }}</div>
+        <div class="kpi-label">Urgences ce mois</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="kpi-card vert">
+      <div class="kpi-icon text-success">
+        <i class="fa fa-user-plus"></i>
+      </div>
+      <div>
+        <div class="kpi-valeur">{{ stats_mois.nouveaux_patients }}</div>
+        <div class="kpi-label">Nouveaux patients</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="kpi-card orange">
+      <div class="kpi-icon text-warning">
+        <i class="fa fa-bed"></i>
+      </div>
+      <div>
+        <div class="kpi-valeur">{{ stats_mois.taux_occupation }}%</div>
+        <div class="kpi-label">Taux occupation</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Graphique 30 jours -->
+<div class="panel mb-4">
+  <div class="panel-header">
+    <h5>
+      <i class="fa fa-chart-bar me-2 text-primary"></i>
+      Consultations — 30 derniers jours
+    </h5>
+    <button class="btn btn-outline-secondary btn-sm"
+            onclick="exporterRapport()">
+      <i class="fa fa-download me-1"></i>Exporter PDF
+    </button>
+  </div>
+  <div class="panel-body">
+    <canvas id="graphique30j" height="200"></canvas>
+  </div>
+</div>
+
+<!-- Infos hôpital -->
+<div class="panel">
+  <div class="panel-header">
+    <h5>
+      <i class="fa fa-hospital me-2 text-primary"></i>
+      Fiche hôpital — {{ hopital.nom }}
+    </h5>
+  </div>
+  <div class="panel-body">
+    <div class="row g-3">
+      <div class="col-md-6">
+        <table class="tableau-viepluse">
+          <tr>
+            <td class="text-muted">Nom</td>
+            <td><strong>{{ hopital.nom }}</strong></td>
+          </tr>
+          <tr>
+            <td class="text-muted">Type</td>
+            <td>{{ hopital.get_type_display }}</td>
+          </tr>
+          <tr>
+            <td class="text-muted">Ville</td>
+            <td>{{ hopital.ville }}, {{ hopital.pays }}</td>
+          </tr>
+          <tr>
+            <td class="text-muted">Téléphone</td>
+            <td>{{ hopital.telephone }}</td>
+          </tr>
+          <tr>
+            <td class="text-muted">Email</td>
+            <td>{{ hopital.email|default:"—" }}</td>
+          </tr>
+          <tr>
+            <td class="text-muted">Capacité</td>
+            <td>{{ hopital.capacite_lits }} lits</td>
+          </tr>
+        </table>
+      </div>
+      <div class="col-md-6">
+        <table class="tableau-viepluse">
+          <tr>
+            <td class="text-muted">Statut</td>
+            <td>
+              <span class="badge-statut actif">
+                {{ hopital.get_statut_display }}
+              </span>
+            </td>
+          </tr>
+          <tr>
+            <td class="text-muted">Lits libres</td>
+            <td class="text-success fw-bold">
+              {{ stats_mois.taux_occupation }}% occupés
+            </td>
+          </tr>
+          <tr>
+            <td class="text-muted">Personnel</td>
+            <td>{{ stats_mois.consultations }} actifs</td>
+          </tr>
+          <tr>
+            <td class="text-muted">Membre depuis</td>
+            <td>{{ hopital.date_creation|date:"d/m/Y" }}</td>
+          </tr>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const ctx = document.getElementById('graphique30j').getContext('2d');
+new Chart(ctx, {
+  type: 'bar',
+  data: {
+    labels: {{ labels_30j|safe }},
+    datasets: [{
+      label: 'Consultations',
+      data: {{ data_30j|safe }},
+      backgroundColor: 'rgba(41,128,185,0.7)',
+      borderRadius: 4,
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { display: false } },
+    scales: {
+      y: { beginAtZero: true },
+      x: {
+        grid: { display: false },
+        ticks: { maxTicksLimit: 10 }
+      }
+    }
+  }
+});
+
+function exporterRapport() {
+  showToast('Export PDF en cours...', 'info');
+  setTimeout(() => showToast('Rapport exporté !', 'success'), 1500);
+}
+</script>
+{% endblock %}

@@ -1,0 +1,195 @@
+{% extends 'base_dashboard.html' %}
+{% block titre_page %}Créer un compte{% endblock %}
+
+{% block contenu_page %}
+<div class="row justify-content-center">
+  <div class="col-xl-7">
+
+    <div class="alert alert-info mb-4">
+      <i class="fa fa-circle-info me-2"></i>
+      <strong>Rôle Admin Plateforme :</strong>
+      Vous créez uniquement les comptes
+      <strong>Directeur d'Hôpital</strong> et
+      <strong>Ministère de la Santé</strong>.
+      Chaque directeur créera ensuite son équipe.
+    </div>
+
+    <form method="POST">
+      {% csrf_token %}
+      <div class="panel mb-4">
+        <div class="panel-header">
+          <h5>
+            <i class="fa fa-user-plus me-2 text-primary"></i>
+            Nouveau compte
+          </h5>
+        </div>
+        <div class="panel-body">
+
+          {% if messages %}
+            {% for message in messages %}
+              <div class="alert alert-{{ message.tags }}">
+                {{ message }}
+              </div>
+            {% endfor %}
+          {% endif %}
+
+          <div class="row g-3">
+
+            <!-- Choix rôle -->
+            <div class="col-12">
+              <label class="form-label fw-semibold">Type de compte *</label>
+              <div class="row g-3">
+                {% for code, label in roles_admin %}
+                <div class="col-md-6">
+                  <input type="radio" class="btn-check"
+                         name="role" value="{{ code }}"
+                         id="role-{{ code }}"
+                         {% if forloop.first %}checked{% endif %}
+                         onchange="changerRole('{{ code }}')">
+                  <label class="btn btn-outline-primary w-100 py-3"
+                         for="role-{{ code }}">
+                    {% if code == 'DIRECTEUR' %}
+                      <i class="fa fa-user-tie d-block fa-2x mb-2"></i>
+                      <strong>Directeur d'Hôpital</strong>
+                      <small class="d-block text-muted mt-1">
+                        Gère un hôpital et son équipe
+                      </small>
+                    {% else %}
+                      <i class="fa fa-landmark d-block fa-2x mb-2"></i>
+                      <strong>Ministère de la Santé</strong>
+                      <small class="d-block text-muted mt-1">
+                        Vue nationale — lecture seule
+                      </small>
+                    {% endif %}
+                  </label>
+                </div>
+                {% endfor %}
+              </div>
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Prénom *</label>
+              <input type="text" name="first_name"
+                     class="form-control" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Nom *</label>
+              <input type="text" name="last_name"
+                     class="form-control" required>
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">
+                Nom d'utilisateur *
+              </label>
+              <input type="text" name="username"
+                     class="form-control" required
+                     placeholder="Ex: dir.donka">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Email *</label>
+              <input type="email" name="email"
+                     class="form-control" required>
+            </div>
+
+            <div class="col-12">
+              <label class="form-label fw-semibold">Téléphone</label>
+              <input type="tel" name="telephone"
+                     class="form-control"
+                     placeholder="+224 6XX XX XX XX">
+            </div>
+
+            <!-- Hôpital — visible seulement pour DIRECTEUR -->
+            <div class="col-12" id="champ-hopital">
+              <label class="form-label fw-semibold">
+                Hôpital assigné *
+              </label>
+              <select name="hopital" class="form-select">
+                <option value="">Choisir un hôpital...</option>
+                {% for h in hopitaux %}
+                <option value="{{ h.id }}">
+                  {{ h.nom }} — {{ h.ville }}
+                </option>
+                {% endfor %}
+              </select>
+              <small class="text-muted">
+                Le directeur ne verra que cet hôpital
+              </small>
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">
+                Mot de passe *
+              </label>
+              <div class="input-group">
+                <input type="password" name="password"
+                       id="champ-mdp" class="form-control" required>
+                <button type="button"
+                        class="btn btn-outline-secondary"
+                        onclick="toggleMdp()">
+                  <i class="fa fa-eye" id="icone-mdp"></i>
+                </button>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Confirmer *</label>
+              <input type="password" name="password2"
+                     id="champ-mdp2" class="form-control" required>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+      <div class="d-flex gap-3 justify-content-end">
+        <a href="{% url 'admin_utilisateurs' %}"
+           class="btn btn-outline-secondary">
+          <i class="fa fa-arrow-left me-2"></i>Annuler
+        </a>
+        <button type="submit" class="btn btn-primary btn-lg px-5"
+                onclick="return validerForm()">
+          <i class="fa fa-user-plus me-2"></i>
+          Créer le compte
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+function changerRole(role) {
+  const champHopital = document.getElementById('champ-hopital');
+  if (role === 'DIRECTEUR') {
+    champHopital.classList.remove('d-none');
+  } else {
+    champHopital.classList.add('d-none');
+  }
+}
+
+function toggleMdp() {
+  const input = document.getElementById('champ-mdp');
+  const icone = document.getElementById('icone-mdp');
+  if (input.type === 'password') {
+    input.type = 'text';
+    icone.className = 'fa fa-eye-slash';
+  } else {
+    input.type = 'password';
+    icone.className = 'fa fa-eye';
+  }
+}
+
+function validerForm() {
+  const mdp = document.getElementById('champ-mdp').value;
+  const mdp2 = document.getElementById('champ-mdp2').value;
+  if (mdp !== mdp2) {
+    alert('Les mots de passe ne correspondent pas !');
+    return false;
+  }
+  if (mdp.length < 6) {
+    alert('Minimum 6 caractères requis !');
+    return false;
+  }
+  return true;
+}
+</script>
+{% endblock %}

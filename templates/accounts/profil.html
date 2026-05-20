@@ -1,0 +1,148 @@
+{% extends 'base_dashboard.html' %}
+{% load static %}
+{% block titre_page %}Mon Profil{% endblock %}
+
+{% block contenu_page %}
+
+<div class="row justify-content-center">
+  <div class="col-xl-8">
+
+    <!-- Carte profil -->
+    <div class="patient-id-card mb-4">
+      <div class="d-flex align-items-center gap-4">
+        {% if request.user.photo %}
+          <img src="{{ request.user.photo.url }}"
+               alt="Photo"
+               style="width:80px;height:80px;border-radius:50%;
+                      object-fit:cover;border:3px solid rgba(255,255,255,0.3)">
+        {% else %}
+          <div style="width:80px;height:80px;border-radius:50%;
+               background:var(--bleu-medical);display:flex;
+               align-items:center;justify-content:center;
+               color:white;font-size:32px;font-weight:800;
+               border:3px solid rgba(255,255,255,0.3)">
+            {{ request.user.first_name|first|upper }}
+          </div>
+        {% endif %}
+        <div>
+          <h3 class="text-white fw-bold mb-1">
+            {{ request.user.get_full_name }}
+          </h3>
+          <div class="d-flex gap-2 flex-wrap">
+            <span class="patient-badge">
+              <i class="fa fa-shield me-1"></i>
+              {{ request.user.get_role_display }}
+            </span>
+            {% if request.user.hopital %}
+            <span class="patient-badge">
+              <i class="fa fa-hospital me-1"></i>
+              {{ request.user.hopital.nom }}
+            </span>
+            {% endif %}
+            <span class="patient-badge">
+              <i class="fa fa-envelope me-1"></i>
+              {{ request.user.email }}
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Formulaire modification -->
+    <div class="panel">
+      <div class="panel-header">
+        <h5>
+          <i class="fa fa-pen me-2 text-primary"></i>
+          Modifier mon profil
+        </h5>
+      </div>
+      <div class="panel-body">
+        {% if messages %}
+          {% for message in messages %}
+            <div class="alert alert-{{ message.tags }} alert-dismissible fade show">
+              {{ message }}
+              <button type="button" class="btn-close"
+                      data-bs-dismiss="alert"></button>
+            </div>
+          {% endfor %}
+        {% endif %}
+
+        <form method="POST" enctype="multipart/form-data">
+          {% csrf_token %}
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Prénom</label>
+              {{ form.first_name }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Nom</label>
+              {{ form.last_name }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Email</label>
+              {{ form.email }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Téléphone</label>
+              {{ form.telephone }}
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-semibold">Photo de profil</label>
+              {{ form.photo }}
+            </div>
+            <div class="col-12">
+              <button type="submit" class="btn btn-primary px-5">
+                <i class="fa fa-save me-2"></i>
+                Enregistrer les modifications
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Infos compte -->
+    <div class="panel mt-4">
+      <div class="panel-header">
+        <h5>
+          <i class="fa fa-circle-info me-2 text-muted"></i>
+          Informations du compte
+        </h5>
+      </div>
+      <div class="panel-body">
+        <div class="info-medicale-row">
+          <span class="info-label">Nom d'utilisateur</span>
+          <code>{{ request.user.username }}</code>
+        </div>
+        <div class="info-medicale-row">
+          <span class="info-label">Rôle</span>
+          <span>{{ request.user.get_role_display }}</span>
+        </div>
+        <div class="info-medicale-row">
+          <span class="info-label">Membre depuis</span>
+          <span>{{ request.user.date_joined|date:"d/m/Y" }}</span>
+        </div>
+        <div class="info-medicale-row">
+          <span class="info-label">Compte vérifié</span>
+          <span>
+            {% if request.user.is_verified %}
+              <span class="badge-statut actif">Vérifié</span>
+            {% else %}
+              <span class="badge-statut attente">Non vérifié</span>
+            {% endif %}
+          </span>
+        </div>
+        <div class="mt-3">
+          <a href="{% url 'deconnexion' %}"
+             class="btn btn-outline-danger btn-sm">
+            <i class="fa fa-right-from-bracket me-2"></i>
+            Se déconnecter
+          </a>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+{% endblock %}

@@ -1,0 +1,162 @@
+{% extends 'base_dashboard.html' %}
+{% block titre_page %}Créer mon Dossier Médical{% endblock %}
+
+{% block contenu_page %}
+<div class="row justify-content-center">
+  <div class="col-xl-9">
+
+    <div class="alert alert-info mb-4">
+      <i class="fa fa-circle-info me-2"></i>
+      Votre dossier médical numérique vous permettra d'accéder
+      à vos soins depuis n'importe quel hôpital du réseau ViePlus.
+    </div>
+
+    <form method="POST" enctype="multipart/form-data">
+      {% csrf_token %}
+
+      {% if messages %}
+        {% for message in messages %}
+          <div class="alert alert-{{ message.tags }}">
+            {{ message }}
+          </div>
+        {% endfor %}
+      {% endif %}
+
+      <!-- Infos personnelles -->
+      <div class="panel mb-4">
+        <div class="panel-header">
+          <h5>
+            <i class="fa fa-user me-2 text-primary"></i>
+            Informations personnelles
+          </h5>
+        </div>
+        <div class="panel-body">
+          <div class="row g-3">
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">Nom *</label>
+              {{ form.nom }}
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">Prénom *</label>
+              {{ form.prenom }}
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">Sexe *</label>
+              {{ form.sexe }}
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">
+                Date de naissance *
+              </label>
+              {{ form.date_naissance }}
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">Téléphone *</label>
+              {{ form.telephone }}
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">Ville *</label>
+              {{ form.ville }}
+            </div>
+            <div class="col-md-8">
+              <label class="form-label fw-semibold">Adresse</label>
+              {{ form.adresse }}
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">Photo</label>
+              {{ form.photo }}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Infos médicales vitales -->
+      <div class="panel mb-4">
+        <div class="panel-header">
+          <h5>
+            <i class="fa fa-heart-pulse me-2 text-danger"></i>
+            Informations médicales vitales
+          </h5>
+        </div>
+        <div class="panel-body">
+          <div class="row g-3">
+            <div class="col-md-3">
+              <label class="form-label fw-semibold">
+                Groupe sanguin *
+              </label>
+              {{ form.groupe_sanguin }}
+            </div>
+            <div class="col-md-9">
+              <label class="form-label fw-semibold">
+                Allergies connues
+              </label>
+              {{ form.allergies }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">
+                Maladies chroniques
+              </label>
+              {{ form.maladies_chroniques }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">
+                Médicaments en cours
+              </label>
+              {{ form.medicaments_en_cours }}
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-semibold">
+                Antécédents chirurgicaux
+              </label>
+              {{ form.antecedents_chirurgicaux }}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Contact urgence -->
+      <div class="panel mb-4">
+        <div class="panel-header">
+          <h5>
+            <i class="fa fa-phone me-2 text-success"></i>
+            Contact d'urgence
+          </h5>
+        </div>
+        <div class="panel-body">
+          <div class="row g-3">
+            <div class="col-md-5">
+              <label class="form-label fw-semibold">
+                Nom du contact *
+              </label>
+              {{ form.contact_urgence_nom }}
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">
+                Téléphone *
+              </label>
+              {{ form.contact_urgence_tel }}
+            </div>
+            <div class="col-md-3">
+              <label class="form-label fw-semibold">
+                Lien de parenté
+              </label>
+              {{ form.contact_urgence_lien }}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="d-flex gap-3 justify-content-end">
+        <a href="{% url 'patient_accueil' %}"
+           class="btn btn-outline-secondary">
+          <i class="fa fa-arrow-left me-2"></i>Annuler
+        </a>
+        <button type="submit" class="btn btn-primary btn-lg px-5">
+          <i class="fa fa-save me-2"></i>
+          Créer mon dossier médical
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,80 @@
+{% extends 'base_public.html' %}
+{% load static %}
+{% block titre %}Carte des Hôpitaux — ViePlus{% endblock %}
+{% block page_contenu %}
+<div class="container-fluid p-0" style="height: calc(100vh - 70px);">
+  <div class="row g-0 h-100">
+
+    <!-- Sidebar filtres -->
+    <div class="col-lg-3" style="background:white;overflow-y:auto;
+         border-right:1px solid #E8ECEF;">
+      <div class="p-3">
+        <h5 class="fw-bold mb-3">
+          <i class="fa fa-sliders me-2 text-primary"></i>
+          Filtrer les hôpitaux
+        </h5>
+        <input type="text" class="form-control mb-3"
+               placeholder="Rechercher un hôpital..."
+               id="recherche-hopital">
+        <select class="form-select mb-3" id="filtre-ville">
+          <option value="">Toutes les villes</option>
+          <option>Conakry</option>
+          <option>Kindia</option>
+          <option>Labé</option>
+          <option>Mamou</option>
+          <option>Boké</option>
+        </select>
+        <select class="form-select mb-3" id="filtre-type">
+          <option value="">Tous les types</option>
+          <option>CHU</option>
+          <option>Hôpital Général</option>
+          <option>Clinique</option>
+          <option>Centre de Santé</option>
+        </select>
+        <hr>
+        <div id="liste-hopitaux-sidebar">
+          <p class="text-muted small text-center">
+            Chargement des hôpitaux...
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Carte principale -->
+    <div class="col-lg-9">
+      <div id="carte-principale" style="height:100%;width:100%;"></div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script src="{% static 'js/maps.js' %}"></script>
+<script>
+const carte = initCarte('carte-principale', 10.5, -12.0, 7);
+const hopitaux = [
+  { lat:9.5370, lng:-13.6773, nom:"CHU Ignace Deen",
+    ville:"Conakry", lits:200, tel:"+224 622 00 01 01" },
+  { lat:9.5400, lng:-13.6800, nom:"Hôpital Donka",
+    ville:"Conakry", lits:150, tel:"+224 622 00 02 02" },
+  { lat:10.0500, lng:-14.0800, nom:"Hôpital Kindia",
+    ville:"Kindia", lits:80, tel:"+224 622 00 03 03" },
+  { lat:11.3686, lng:-12.2900, nom:"Hôpital Labé",
+    ville:"Labé", lits:100, tel:"+224 622 00 04 04" },
+];
+hopitaux.forEach(h => {
+  L.marker([h.lat, h.lng], { icon: iconeHopital() })
+   .addTo(carte)
+   .bindPopup(`
+     <div style="min-width:200px">
+       <strong>${h.nom}</strong><br>
+       <small class="text-muted">${h.ville}</small><br><br>
+       <span class="badge bg-success">${h.lits} lits disponibles</span><br><br>
+       <a href="tel:${h.tel}" class="btn btn-sm btn-danger w-100">
+         <i class="fa fa-phone me-1"></i> Appeler
+       </a>
+     </div>
+   `);
+});
+</script>
+{% endblock %}

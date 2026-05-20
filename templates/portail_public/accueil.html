@@ -1,0 +1,358 @@
+{% extends 'base_public.html' %}
+{% load static %}
+
+{% block titre %}ViePlus — Connecter les Hôpitaux, Sauver des Vies{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/public.css' %}">
+{% endblock %}
+
+{% block page_contenu %}
+
+<!-- ═══ HERO SECTION ═══ -->
+<section class="hero-section">
+  <div class="hero-overlay"></div>
+  <div class="container position-relative z-1">
+    <div class="row align-items-center min-vh-section">
+
+      <!-- Texte gauche -->
+      <div class="col-lg-6">
+        <div class="hero-badge mb-3">
+          <i class="fa fa-circle-check text-success me-2"></i>
+          Réseau actif dans 6 pays africains
+        </div>
+        <h1 class="hero-titre">
+          Connecter les<br>
+          <span class="text-danger">Hôpitaux,</span><br>
+          Sauver des Vies
+        </h1>
+        <p class="hero-sous-titre">
+          ViePlus est la première plateforme panafricaine
+          de santé numérique. Urgences, dossiers patients,
+          téléconsultation — tout en un.
+        </p>
+        <div class="d-flex gap-3 flex-wrap mt-4">
+          <a href="{% url 'urgence_publique' %}"
+             class="btn-hero-urgence">
+            <i class="fa fa-phone-volume me-2"></i>
+            Appeler une Ambulance
+          </a>
+          <a href="{% url 'carte_hopitaux' %}"
+             class="btn-hero-secondaire">
+            <i class="fa fa-map-location-dot me-2"></i>
+            Trouver un Hôpital
+          </a>
+        </div>
+        <div class="hero-urgence-number mt-4">
+          <i class="fa fa-headset text-danger me-2"></i>
+          Numéro d'urgence gratuit :
+          <span class="fw-bold text-danger fs-4">115</span>
+        </div>
+      </div>
+
+      <!-- Mini carte droite -->
+      <div class="col-lg-6 d-none d-lg-block">
+        <div class="hero-map-container">
+          <div id="carte-hero" style="height: 380px; border-radius: 16px;"></div>
+          <div class="carte-overlay-badge">
+            <i class="fa fa-circle text-success"></i>
+            <span>{{ nb_hopitaux|default:"500" }} hôpitaux connectés</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ═══ STATISTIQUES ═══ -->
+<section class="stats-section">
+  <div class="container">
+    <div class="row g-3">
+      <div class="col-6 col-lg-3">
+        <div class="stat-card">
+          <div class="stat-icon rouge">
+            <i class="fa fa-hospital"></i>
+          </div>
+          <div class="stat-valeur" data-target="500">0</div>
+          <div class="stat-label">Hôpitaux connectés</div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="stat-card">
+          <div class="stat-icon bleu">
+            <i class="fa fa-earth-africa"></i>
+          </div>
+          <div class="stat-valeur" data-target="6">0</div>
+          <div class="stat-label">Pays couverts</div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="stat-card">
+          <div class="stat-icon vert">
+            <i class="fa fa-heart-pulse"></i>
+          </div>
+          <div class="stat-valeur" data-target="10000">0</div>
+          <div class="stat-label">Vies sauvées</div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="stat-card">
+          <div class="stat-icon orange">
+            <i class="fa fa-truck-medical"></i>
+          </div>
+          <div class="stat-valeur" data-target="60">0</div>
+          <div class="stat-label">% Temps réduit urgences</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ COMMENT ÇA MARCHE ═══ -->
+<section class="section-comment">
+  <div class="container">
+    <div class="section-header text-center mb-5">
+      <span class="section-badge">Simple & Rapide</span>
+      <h2 class="section-titre">Comment ViePlus fonctionne</h2>
+      <p class="section-sous-titre">
+        En 3 étapes, accédez aux soins dont vous avez besoin
+      </p>
+    </div>
+    <div class="row g-4">
+      <div class="col-md-4">
+        <div class="etape-card">
+          <div class="etape-numero">01</div>
+          <div class="etape-icone rouge">
+            <i class="fa fa-phone"></i>
+          </div>
+          <h4>Appelez ou Signalez</h4>
+          <p>
+            Appelez le 115 ou utilisez l'application
+            pour signaler une urgence médicale.
+            Votre localisation est détectée automatiquement.
+          </p>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="etape-card">
+          <div class="etape-numero">02</div>
+          <div class="etape-icone bleu">
+            <i class="fa fa-truck-medical"></i>
+          </div>
+          <h4>Dispatch Automatique</h4>
+          <p>
+            Notre système envoie automatiquement
+            l'ambulance la plus proche et identifie
+            l'hôpital le mieux adapté à votre cas.
+          </p>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="etape-card">
+          <div class="etape-numero">03</div>
+          <div class="etape-icone vert">
+            <i class="fa fa-stethoscope"></i>
+          </div>
+          <h4>Prise en Charge Rapide</h4>
+          <p>
+            L'hôpital est prévenu de votre arrivée.
+            Votre dossier médical est déjà disponible
+            pour l'équipe soignante.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ SERVICES ═══ -->
+<section class="section-services">
+  <div class="container">
+    <div class="section-header text-center mb-5">
+      <span class="section-badge">Nos Modules</span>
+      <h2 class="section-titre">Tout ce dont vous avez besoin</h2>
+    </div>
+    <div class="row g-4">
+
+      <div class="col-md-6 col-lg-4">
+        <div class="service-card">
+          <div class="service-icone" style="background:#FDEDEC;color:#E74C3C">
+            <i class="fa fa-siren-on"></i>
+          </div>
+          <h5>Centrale d'Urgence</h5>
+          <p>Dispatch ambulances en temps réel,
+             triage intelligent P1/P2/P3,
+             coordination complète.</p>
+          <a href="{% url 'urgence_publique' %}" class="service-lien">
+            Accéder <i class="fa fa-arrow-right ms-1"></i>
+          </a>
+        </div>
+      </div>
+
+      <div class="col-md-6 col-lg-4">
+        <div class="service-card">
+          <div class="service-icone" style="background:#EBF5FB;color:#2980B9">
+            <i class="fa fa-folder-open"></i>
+          </div>
+          <h5>Dossier Patient Numérique</h5>
+          <p>Votre dossier médical accessible partout,
+             historique complet, allergies, groupe sanguin.</p>
+          <a href="{% url 'connexion' %}" class="service-lien">
+            Mon dossier <i class="fa fa-arrow-right ms-1"></i>
+          </a>
+        </div>
+      </div>
+
+      <div class="col-md-6 col-lg-4">
+        <div class="service-card">
+          <div class="service-icone" style="background:#EAFAF1;color:#27AE60">
+            <i class="fa fa-video"></i>
+          </div>
+          <h5>Téléconsultation</h5>
+          <p>Consultez un spécialiste en vidéo
+             depuis votre village, sans vous déplacer.</p>
+          <a href="{% url 'connexion' %}" class="service-lien">
+            Consulter <i class="fa fa-arrow-right ms-1"></i>
+          </a>
+        </div>
+      </div>
+
+      <div class="col-md-6 col-lg-4">
+        <div class="service-card">
+          <div class="service-icone" style="background:#FEF9E7;color:#F39C12">
+            <i class="fa fa-map-location-dot"></i>
+          </div>
+          <h5>Carte des Hôpitaux</h5>
+          <p>Trouvez l'hôpital le plus proche,
+             vérifiez les lits disponibles en temps réel.</p>
+          <a href="{% url 'carte_hopitaux' %}" class="service-lien">
+            Voir la carte <i class="fa fa-arrow-right ms-1"></i>
+          </a>
+        </div>
+      </div>
+
+      <div class="col-md-6 col-lg-4">
+        <div class="service-card">
+          <div class="service-icone" style="background:#FDEDEC;color:#E74C3C">
+            <i class="fa fa-droplet"></i>
+          </div>
+          <h5>Banque de Sang</h5>
+          <p>Stocks de sang en temps réel,
+             inscription donneur, appels urgents.</p>
+          <a href="{% url 'dons_sang' %}" class="service-lien">
+            Donner <i class="fa fa-arrow-right ms-1"></i>
+          </a>
+        </div>
+      </div>
+
+      <div class="col-md-6 col-lg-4">
+        <div class="service-card">
+          <div class="service-icone" style="background:#EBF5FB;color:#2980B9">
+            <i class="fa fa-hospital"></i>
+          </div>
+          <h5>Réseau Hospitalier</h5>
+          <p>500+ hôpitaux connectés, transferts
+             optimisés, spécialistes disponibles.</p>
+          <a href="{% url 'carte_hopitaux' %}" class="service-lien">
+            Explorer <i class="fa fa-arrow-right ms-1"></i>
+          </a>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ═══ CTA URGENCE ═══ -->
+<section class="section-cta-urgence">
+  <div class="container">
+    <div class="cta-urgence-card">
+      <div class="row align-items-center">
+        <div class="col-lg-8">
+          <h2 class="text-white fw-bold mb-2">
+            <i class="fa fa-triangle-exclamation me-3"></i>
+            En cas d'urgence médicale
+          </h2>
+          <p class="text-white-50 mb-0">
+            N'attendez pas. Appelez le 115 ou
+            utilisez notre plateforme pour déclencher
+            immédiatement une ambulance.
+          </p>
+        </div>
+        <div class="col-lg-4 text-lg-end mt-3 mt-lg-0">
+          <a href="{% url 'urgence_publique' %}"
+             class="btn-cta-urgence">
+            <i class="fa fa-phone-volume me-2"></i>
+            Appel d'urgence — 115
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/maps.js' %}"></script>
+<script>
+// Carte hero
+const carteHero = L.map('carte-hero', {
+  zoomControl: false,
+  scrollWheelZoom: false
+}).setView([11.0, -15.0], 5);
+
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  attribution: '© OpenStreetMap'
+}).addTo(carteHero);
+
+// Marqueurs hôpitaux exemple
+const hopitaux = [
+  { lat: 9.5370, lng: -13.6773, nom: "CHU Ignace Deen", ville: "Conakry" },
+  { lat: 9.5400, lng: -13.6800, nom: "Hôpital Donka", ville: "Conakry" },
+  { lat: 10.0500, lng: -14.0800, nom: "Hôpital Kindia", ville: "Kindia" },
+  { lat: 11.3686, lng: -12.2900, nom: "Hôpital Labé", ville: "Labé" },
+  { lat: 12.3600, lng: -12.3600, nom: "Hôpital Mamou", ville: "Mamou" },
+];
+
+const iconeHopital = L.divIcon({
+  html: '<div style="background:#E74C3C;width:12px;height:12px;border-radius:50%;border:2px solid white;box-shadow:0 2px 6px rgba(0,0,0,0.3)"></div>',
+  iconSize: [12, 12],
+  className: ''
+});
+
+hopitaux.forEach(h => {
+  L.marker([h.lat, h.lng], { icon: iconeHopital })
+   .addTo(carteHero)
+   .bindPopup(`<strong>${h.nom}</strong><br>${h.ville}`);
+});
+
+// Animation compteurs
+function animerCompteur(el) {
+  const target = parseInt(el.dataset.target);
+  const duration = 2000;
+  const step = target / (duration / 16);
+  let current = 0;
+  const timer = setInterval(() => {
+    current += step;
+    if (current >= target) {
+      current = target;
+      clearInterval(timer);
+    }
+    el.textContent = Math.floor(current).toLocaleString('fr-FR');
+  }, 16);
+}
+
+// Lancer animation quand visible
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      animerCompteur(entry.target);
+      observer.unobserve(entry.target);
+    }
+  });
+});
+document.querySelectorAll('.stat-valeur').forEach(el => observer.observe(el));
+</script>
+{% endblock %}

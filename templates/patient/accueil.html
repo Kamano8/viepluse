@@ -1,0 +1,307 @@
+{% extends 'base_dashboard.html' %}
+{% load static %}
+
+{% block titre_page %}Mon Espace Patient{% endblock %}
+{% block sous_titre_page %}ViePlus — Santé Numérique{% endblock %}
+
+{% block contenu_page %}
+
+{% if not patient %}
+<!-- Pas encore de dossier -->
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    <div class="card border-0 shadow-sm p-5 text-center">
+      <div class="mb-4">
+        <div style="width:80px;height:80px;background:#EBF5FB;
+             border-radius:50%;display:flex;align-items:center;
+             justify-content:center;margin:0 auto;font-size:32px;
+             color:var(--bleu-medical);">
+          <i class="fa fa-folder-open"></i>
+        </div>
+      </div>
+      <h3 class="fw-bold mb-2">Créez votre dossier médical</h3>
+      <p class="text-muted mb-4">
+        Votre dossier médical numérique vous permet d'accéder
+        à vos consultations, ordonnances et résultats d'analyses
+        depuis n'importe quel hôpital du réseau ViePlus.
+      </p>
+      <a href="{% url 'patient_creer_dossier' %}"
+         class="btn btn-primary btn-lg px-5">
+        <i class="fa fa-plus me-2"></i>
+        Créer mon dossier médical
+      </a>
+    </div>
+  </div>
+</div>
+
+{% else %}
+
+<!-- Dossier existant -->
+
+<!-- Carte identité patient -->
+<div class="patient-id-card mb-4">
+  <div class="row align-items-center">
+    <div class="col-auto">
+      {% if patient.photo %}
+        <img src="{{ patient.photo.url }}"
+             alt="Photo" class="patient-id-photo">
+      {% else %}
+        <div class="patient-id-avatar">
+          {{ patient.initiales }}
+        </div>
+      {% endif %}
+    </div>
+    <div class="col">
+      <h3 class="text-white fw-bold mb-1">
+        {{ patient.nom_complet }}
+      </h3>
+      <div class="d-flex flex-wrap gap-3">
+        <span class="patient-badge">
+          <i class="fa fa-droplet me-1"></i>
+          {{ patient.groupe_sanguin }}
+        </span>
+        <span class="patient-badge">
+          <i class="fa fa-cake-candles me-1"></i>
+          {{ patient.age }} ans
+        </span>
+        <span class="patient-badge">
+          <i class="fa fa-location-dot me-1"></i>
+          {{ patient.ville }}, {{ patient.pays }}
+        </span>
+        <span class="patient-badge statut-{{ patient.statut|lower }}">
+          <i class="fa fa-circle me-1"></i>
+          {{ patient.get_statut_display }}
+        </span>
+      </div>
+    </div>
+    <div class="col-auto d-none d-lg-block">
+      {% if patient.qr_code %}
+        <img src="{{ patient.qr_code.url }}"
+             alt="QR Code" class="patient-qr">
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Alertes médicales -->
+{% if patient.allergies %}
+<div class="alerte-medicale mb-4">
+  <i class="fa fa-triangle-exclamation me-2"></i>
+  <strong>Allergies connues :</strong>
+  {{ patient.allergies }}
+</div>
+{% endif %}
+
+<!-- KPIs patient -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3">
+    <div class="kpi-card bleu">
+      <div class="kpi-icon text-primary">
+        <i class="fa fa-stethoscope"></i>
+      </div>
+      <div>
+        <div class="kpi-valeur">
+          {{ patient.consultations.count|default:"0" }}
+        </div>
+        <div class="kpi-label">Consultations</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="kpi-card vert">
+      <div class="kpi-icon text-success">
+        <i class="fa fa-file-prescription"></i>
+      </div>
+      <div>
+        <div class="kpi-valeur">
+          {{ patient.ordonnances.count|default:"0" }}
+        </div>
+        <div class="kpi-label">Ordonnances</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="kpi-card orange">
+      <div class="kpi-icon text-warning">
+        <i class="fa fa-syringe"></i>
+      </div>
+      <div>
+        <div class="kpi-valeur">
+          {{ patient.vaccinations.count|default:"0" }}
+        </div>
+        <div class="kpi-label">Vaccins</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="kpi-card rouge">
+      <div class="kpi-icon text-danger">
+        <i class="fa fa-heart-pulse"></i>
+      </div>
+      <div>
+        <div class="kpi-valeur">
+          {{ patient.signes_vitaux.count|default:"0" }}
+        </div>
+        <div class="kpi-label">Mesures vitales</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Actions rapides -->
+<div class="row g-3 mb-4">
+  <div class="col-12">
+    <div class="panel">
+      <div class="panel-header">
+        <h5>
+          <i class="fa fa-bolt me-2 text-warning"></i>
+          Actions rapides
+        </h5>
+      </div>
+      <div class="panel-body">
+        <div class="row g-3">
+          <div class="col-6 col-md-3">
+            <a href="{% url 'patient_dossier' %}"
+               class="action-rapide-btn bleu">
+              <i class="fa fa-folder-open fa-2x mb-2"></i>
+              <span>Mon Dossier</span>
+            </a>
+          </div>
+          <div class="col-6 col-md-3">
+            <a href="{% url 'patient_rdv' %}"
+               class="action-rapide-btn vert">
+              <i class="fa fa-calendar-plus fa-2x mb-2"></i>
+              <span>Prendre RDV</span>
+            </a>
+          </div>
+          <div class="col-6 col-md-3">
+            <a href="{% url 'patient_ordonnances' %}"
+               class="action-rapide-btn orange">
+              <i class="fa fa-file-prescription fa-2x mb-2"></i>
+              <span>Ordonnances</span>
+            </a>
+          </div>
+          <div class="col-6 col-md-3">
+            <a href="{% url 'urgence_publique' %}"
+               class="action-rapide-btn rouge">
+              <i class="fa fa-phone-volume fa-2x mb-2"></i>
+              <span>Urgence 115</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Infos vitales + Contact urgence -->
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="panel">
+      <div class="panel-header">
+        <h5>
+          <i class="fa fa-heart-pulse me-2 text-danger"></i>
+          Informations médicales vitales
+        </h5>
+      </div>
+      <div class="panel-body">
+        <div class="info-medicale-row">
+          <span class="info-label">Groupe sanguin</span>
+          <span class="badge-groupe-sanguin">
+            {{ patient.groupe_sanguin }}
+          </span>
+        </div>
+        <div class="info-medicale-row">
+          <span class="info-label">Allergies</span>
+          <span class="info-valeur">
+            {% if patient.allergies %}
+              {{ patient.allergies }}
+            {% else %}
+              <span class="text-success">Aucune connue</span>
+            {% endif %}
+          </span>
+        </div>
+        <div class="info-medicale-row">
+          <span class="info-label">Maladies chroniques</span>
+          <span class="info-valeur">
+            {% if patient.maladies_chroniques %}
+              {{ patient.maladies_chroniques }}
+            {% else %}
+              <span class="text-muted">Aucune</span>
+            {% endif %}
+          </span>
+        </div>
+        <div class="info-medicale-row">
+          <span class="info-label">Médicaments en cours</span>
+          <span class="info-valeur">
+            {% if patient.medicaments_en_cours %}
+              {{ patient.medicaments_en_cours }}
+            {% else %}
+              <span class="text-muted">Aucun</span>
+            {% endif %}
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="panel">
+      <div class="panel-header">
+        <h5>
+          <i class="fa fa-phone me-2 text-success"></i>
+          Contact d'urgence
+        </h5>
+      </div>
+      <div class="panel-body">
+        <div class="contact-urgence-card">
+          <div class="contact-avatar">
+            {{ patient.contact_urgence_nom|first|upper }}
+          </div>
+          <div>
+            <div class="fw-bold fs-5">
+              {{ patient.contact_urgence_nom }}
+            </div>
+            <div class="text-muted small">
+              {{ patient.contact_urgence_lien }}
+            </div>
+            <a href="tel:{{ patient.contact_urgence_tel }}"
+               class="btn btn-success btn-sm mt-2">
+              <i class="fa fa-phone me-1"></i>
+              {{ patient.contact_urgence_tel }}
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Hôpital référent -->
+    {% if patient.hopital_referent %}
+    <div class="panel mt-3">
+      <div class="panel-header">
+        <h5>
+          <i class="fa fa-hospital me-2 text-primary"></i>
+          Hôpital référent
+        </h5>
+      </div>
+      <div class="panel-body">
+        <div class="fw-semibold">
+          {{ patient.hopital_referent.nom }}
+        </div>
+        <div class="text-muted small">
+          {{ patient.hopital_referent.ville }}
+        </div>
+        <a href="tel:{{ patient.hopital_referent.telephone }}"
+           class="btn btn-outline-primary btn-sm mt-2">
+          <i class="fa fa-phone me-1"></i>
+          Appeler
+        </a>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+{% endif %}
+
+{% endblock %}

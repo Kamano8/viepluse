@@ -1,0 +1,132 @@
+/* ═══════════════════════════════════════
+   VIEPLUSE — CSS DASHBOARDS
+   ═══════════════════════════════════════ */
+
+/* Badges légende graphique */
+.badge-legende {
+  padding: 3px 10px; border-radius: 20px;
+  font-size: 11px; font-weight: 600;
+}
+.badge-legende.bleu { background:#EBF5FB; color:var(--bleu-medical); }
+.badge-legende.vert { background:#EAFAF1; color:var(--vert-sante); }
+.badge-legende.rouge { background:#FDEDEC; color:var(--rouge-urgence); }
+
+/* Voir tout lien */
+.btn-voir-tout {
+  font-size: 12px; color: var(--bleu-medical);
+  text-decoration: none; font-weight: 600;
+  transition: var(--transition);
+}
+.btn-voir-tout:hover { color: #1a6fa0; }
+
+/* Gauge */
+.taux-label {
+  margin-top: -40px;
+  display: flex; flex-direction: column;
+  align-items: center;
+}
+.taux-valeur {
+  font-size: 32px; font-weight: 800;
+  color: var(--bleu-nuit);
+}
+.taux-texte {
+  font-size: 12px; color: var(--gris-texte);
+}
+
+/* Mini stat cards */
+.mini-stat-card {
+  border-radius: 8px; padding: 10px;
+  text-align: center; font-size: 13px;
+}
+.mini-stat-card.vert { background:#EAFAF1; color:var(--vert-sante); }
+.mini-stat-card.rouge { background:#FDEDEC; color:var(--rouge-urgence); }
+
+/* Services barres */
+.service-row {
+  display: flex; align-items: center;
+  gap: 12px; margin-bottom: 14px;
+}
+.service-nom {
+  width: 140px; font-size: 13px;
+  font-weight: 500; color: var(--bleu-nuit);
+  flex-shrink: 0;
+}
+.service-barre-wrapper {
+  flex: 1; height: 8px;
+  background: #F0F2F5; border-radius: 4px;
+  overflow: hidden;
+}
+.service-barre {
+  height: 100%; border-radius: 4px;
+  transition: width 1s ease;
+}
+.service-taux {
+  width: 36px; font-size: 12px;
+  font-weight: 700; color: var(--gris-texte);
+  text-align: right; flex-shrink: 0;
+}
+
+/* Alertes stock */
+.alerte-stock-item {
+  display: flex; align-items: center;
+  gap: 12px; padding: 14px 16px;
+  border-bottom: 1px solid #F5F5F5;
+}
+.alerte-stock-item.critique .alerte-icone {
+  color: var(--rouge-urgence);
+  font-size: 18px; width: 24px;
+}
+.alerte-stock-item.warning .alerte-icone {
+  font-size: 18px; width: 24px;
+}
+.alerte-info { flex: 1; }
+.alerte-nom {
+  font-size: 14px; font-weight: 600;
+  color: var(--bleu-nuit);
+}
+.alerte-detail {
+  font-size: 12px; color: var(--gris-texte);
+  margin-top: 2px;
+}
+
+/* Cellule patient */
+.patient-cell {
+  display: flex; align-items: center; gap: 10px;
+}
+.patient-avatar {
+  width: 32px; height: 32px; border-radius: 50%;
+  background: var(--bleu-medical);
+  display: flex; align-items: center;
+  justify-content: center; color: white;
+  font-weight: 700; font-size: 13px;
+  flex-shrink: 0;
+}
+
+/* Badge lit */
+.badge-lit {
+  background: #EBF5FB; color: var(--bleu-medical);
+  padding: 3px 8px; border-radius: 4px;
+  font-size: 12px; font-weight: 700;
+  font-family: monospace;
+}
+
+/* Badge statut vert */
+.badge-statut.vert { background:#EAFAF1; color:var(--vert-sante); }
+
+/* Mini stat cards admin */
+.mini-stat-card-full {
+  border-radius: 10px; padding: 16px;
+  text-align: center;
+}
+.mini-stat-card-full.bleu { background:#EBF5FB; }
+.mini-stat-card-full.vert { background:#EAFAF1; }
+.mini-stat-card-full.orange { background:#FEF5E7; }
+.mini-stat-card-full.rouge { background:#FDEDEC; }
+.mini-val {
+  font-size: 28px; font-weight: 800;
+  color: var(--bleu-nuit);
+}
+.mini-label {
+  font-size: 12px; color: var(--gris-texte);
+  font-weight: 500; margin-top: 2px;
+}

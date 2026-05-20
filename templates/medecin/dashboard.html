@@ -1,0 +1,196 @@
+{% extends 'base_dashboard.html' %}
+{% load static %}
+
+{% block titre_page %}Tableau de bord Médecin{% endblock %}
+{% block sous_titre_page %}Dr. {{ request.user.get_full_name }}{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+{% endblock %}
+
+{% block contenu_page %}
+
+<!-- KPIs -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl-3">
+    <div class="kpi-card bleu">
+      <div class="kpi-icon text-primary">
+        <i class="fa fa-stethoscope"></i>
+      </div>
+      <div>
+        <div class="kpi-valeur">{{ consultations_jour }}</div>
+        <div class="kpi-label">Consultations aujourd'hui</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="kpi-card vert">
+      <div class="kpi-icon text-success">
+        <i class="fa fa-users"></i>
+      </div>
+      <div>
+        <div class="kpi-valeur">{{ total_patients }}</div>
+        <div class="kpi-label">Patients suivis</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="kpi-card orange">
+      <div class="kpi-icon text-warning">
+        <i class="fa fa-calendar-check"></i>
+      </div>
+      <div>
+        <div class="kpi-valeur">{{ rdv_jour.count }}</div>
+        <div class="kpi-label">RDV aujourd'hui</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="kpi-card rouge">
+      <div class="kpi-icon text-danger">
+        <i class="fa fa-file-prescription"></i>
+      </div>
+      <div>
+        <div class="kpi-valeur">{{ ordonnances_actives }}</div>
+        <div class="kpi-label">Ordonnances actives</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Actions rapides -->
+<div class="row g-3 mb-4">
+  <div class="col-12">
+    <div class="panel">
+      <div class="panel-header">
+        <h5>
+          <i class="fa fa-bolt me-2 text-warning"></i>
+          Actions rapides
+        </h5>
+      </div>
+      <div class="panel-body">
+        <div class="d-flex flex-wrap gap-3">
+          <a href="{% url 'medecin_nouvelle_consultation' %}"
+             class="btn btn-primary">
+            <i class="fa fa-plus me-2"></i>
+            Nouvelle Consultation
+          </a>
+          <a href="{% url 'medecin_nouvelle_ordonnance' %}"
+             class="btn btn-outline-success">
+            <i class="fa fa-file-prescription me-2"></i>
+            Rédiger Ordonnance
+          </a>
+          <a href="{% url 'medecin_patients' %}"
+             class="btn btn-outline-primary">
+            <i class="fa fa-users me-2"></i>
+            Mes Patients
+          </a>
+          <a href="{% url 'medecin_planning' %}"
+             class="btn btn-outline-warning">
+            <i class="fa fa-calendar me-2"></i>
+            Mon Planning
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- RDV du jour + Dernières consultations -->
+<div class="row g-3">
+
+  <!-- RDV du jour -->
+  <div class="col-xl-5">
+    <div class="panel">
+      <div class="panel-header">
+        <h5>
+          <i class="fa fa-calendar-day me-2 text-primary"></i>
+          RDV d'aujourd'hui
+        </h5>
+        <a href="{% url 'medecin_planning' %}" class="btn-voir-tout">
+          Planning <i class="fa fa-arrow-right ms-1"></i>
+        </a>
+      </div>
+      <div class="panel-body p-0">
+        {% for rdv in rdv_jour %}
+        <div class="rdv-item">
+          <div class="rdv-heure">
+            {{ rdv.date_rdv|date:"H:i" }}
+          </div>
+          <div class="rdv-info">
+            <div class="fw-semibold">{{ rdv.patient.nom_complet }}</div>
+            <div class="text-muted small">{{ rdv.motif|truncatechars:40 }}</div>
+          </div>
+          <a href="{% url 'medecin_dossier_patient' rdv.patient.id %}"
+             class="btn btn-sm btn-outline-primary">
+            <i class="fa fa-eye"></i>
+          </a>
+        </div>
+        {% empty %}
+        <div class="text-center py-4 text-muted">
+          <i class="fa fa-calendar-xmark fa-2x mb-2 d-block"></i>
+          Aucun RDV aujourd'hui
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Dernières consultations -->
+  <div class="col-xl-7">
+    <div class="panel">
+      <div class="panel-header">
+        <h5>
+          <i class="fa fa-clock-rotate-left me-2 text-success"></i>
+          Dernières consultations
+        </h5>
+        <a href="{% url 'medecin_patients' %}" class="btn-voir-tout">
+          Patients <i class="fa fa-arrow-right ms-1"></i>
+        </a>
+      </div>
+      <div class="panel-body p-0">
+        <table class="tableau-viepluse">
+          <thead>
+            <tr>
+              <th>Patient</th>
+              <th>Motif</th>
+              <th>Date</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for c in dernieres_consultations %}
+            <tr>
+              <td>
+                <div class="patient-cell">
+                  <div class="patient-avatar">
+                    {{ c.patient.initiales }}
+                  </div>
+                  <span>{{ c.patient.nom_complet }}</span>
+                </div>
+              </td>
+              <td>{{ c.motif|truncatechars:30 }}</td>
+              <td>{{ c.date|date:"d/m/Y" }}</td>
+              <td>
+                <a href="{% url 'medecin_dossier_patient' c.patient.id %}"
+                   class="btn-action voir">
+                  <i class="fa fa-eye"></i>
+                </a>
+              </td>
+            </tr>
+            {% empty %}
+            <tr>
+              <td colspan="4" class="text-center text-muted py-4">
+                Aucune consultation récente
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+{% endblock %}

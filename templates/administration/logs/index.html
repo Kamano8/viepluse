@@ -1,0 +1,121 @@
+{% extends 'base_dashboard.html' %}
+{% load static %}
+{% block titre_page %}Logs & Audit{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+{% endblock %}
+
+{% block contenu_page %}
+
+<!-- Filtres -->
+<div class="panel mb-4">
+  <div class="panel-body">
+    <form method="GET" class="row g-3 align-items-end">
+      <div class="col-md-3">
+        <label class="form-label fw-semibold">Action</label>
+        <select name="action" class="form-select">
+          <option value="">Toutes les actions</option>
+          {% for code, label in actions %}
+          <option value="{{ code }}"
+                  {% if filtres.action == code %}selected{% endif %}>
+            {{ label }}
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label fw-semibold">Module</label>
+        <input type="text" name="module"
+               class="form-control"
+               value="{{ filtres.module }}"
+               placeholder="Ex: hopital, accounts...">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label fw-semibold">Depuis le</label>
+        <input type="date" name="date_debut"
+               class="form-control"
+               value="{{ filtres.date_debut }}">
+      </div>
+      <div class="col-md-3">
+        <button type="submit" class="btn btn-primary w-100">
+          <i class="fa fa-filter me-2"></i>Filtrer
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Tableau logs -->
+<div class="panel">
+  <div class="panel-header">
+    <h5>
+      <i class="fa fa-list me-2"></i>
+      Journal d'audit — {{ logs|length }} entrées
+    </h5>
+    <a href="?export=csv" class="btn btn-outline-secondary btn-sm">
+      <i class="fa fa-download me-1"></i>Exporter CSV
+    </a>
+  </div>
+  <div class="panel-body p-0">
+    <table class="tableau-viepluse">
+      <thead>
+        <tr>
+          <th>Date & Heure</th>
+          <th>Utilisateur</th>
+          <th>Action</th>
+          <th>Module</th>
+          <th>Description</th>
+          <th>IP</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for log in logs %}
+        <tr>
+          <td style="white-space:nowrap">
+            {{ log.date_heure|date:"d/m/Y H:i:s" }}
+          </td>
+          <td>
+            {% if log.utilisateur %}
+              <div class="fw-semibold small">
+                {{ log.utilisateur.get_full_name }}
+              </div>
+              <div class="text-muted" style="font-size:11px">
+                {{ log.utilisateur.get_role_display }}
+              </div>
+            {% else %}
+              <span class="text-muted">Système</span>
+            {% endif %}
+          </td>
+          <td>
+            <span style="padding:3px 8px;border-radius:4px;
+                  font-size:11px;font-weight:700;
+                  background:{% if log.action == 'LOGIN' %}#EAFAF1{% elif log.action == 'DELETE' or log.action == 'SUSPENDRE' %}#FDEDEC{% elif log.action == 'CREATE' or log.action == 'VALIDER' %}#EBF5FB{% else %}#FEF9E7{% endif %};
+                  color:{% if log.action == 'LOGIN' %}#27AE60{% elif log.action == 'DELETE' or log.action == 'SUSPENDRE' %}#E74C3C{% elif log.action == 'CREATE' or log.action == 'VALIDER' %}#2980B9{% else %}#F39C12{% endif %}">
+              {{ log.get_action_display }}
+            </span>
+          </td>
+          <td>
+            <code style="font-size:12px">{{ log.module }}</code>
+          </td>
+          <td style="font-size:13px">{{ log.description }}</td>
+          <td>
+            <code style="font-size:11px">
+              {{ log.ip_address|default:"—" }}
+            </code>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="6" class="text-center py-5 text-muted">
+            <i class="fa fa-list fa-3x mb-3 d-block"></i>
+            Aucun log trouvé
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% endblock %}

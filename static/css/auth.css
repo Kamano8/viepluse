@@ -1,0 +1,170 @@
+/* ═══════════════════════════════════════
+   VIEPLUSE — PAGE CONNEXION / AUTH
+   ═══════════════════════════════════════ */
+
+.auth-wrapper {
+  display: flex;
+  min-height: 100vh;
+}
+
+/* Côté gauche */
+.auth-left {
+  width: 420px;
+  min-width: 420px;
+  background: linear-gradient(
+    135deg,
+    #1A252F 0%,
+    #2C3E50 50%,
+    #1A252F 100%
+  );
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px;
+  position: relative;
+  overflow: hidden;
+}
+.auth-left::before {
+  content: '';
+  position: absolute;
+  top: -100px; right: -100px;
+  width: 300px; height: 300px;
+  background: rgba(231,76,60,0.1);
+  border-radius: 50%;
+}
+.auth-left::after {
+  content: '';
+  position: absolute;
+  bottom: -80px; left: -80px;
+  width: 250px; height: 250px;
+  background: rgba(41,128,185,0.1);
+  border-radius: 50%;
+}
+.auth-left-content {
+  position: relative; z-index: 1;
+  width: 100%;
+}
+.auth-stat {
+  background: rgba(255,255,255,0.08);
+  border-radius: 10px; padding: 14px;
+  text-align: center;
+  border: 1px solid rgba(255,255,255,0.1);
+}
+.auth-stat-val {
+  font-size: 24px; font-weight: 800;
+  color: white;
+}
+.auth-stat-label {
+  font-size: 11px;
+  color: rgba(255,255,255,0.5);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+/* Côté droit */
+.auth-right {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px;
+  background: #F8F9FA;
+}
+.auth-form-container {
+  width: 100%;
+  max-width: 420px;
+  background: white;
+  border-radius: 16px;
+  padding: 40px;
+  box-shadow: 0 4px 30px rgba(0,0,0,0.08);
+}
+
+/* Toggle password */
+.btn-toggle-password {
+  position: absolute;
+  right: 12px; top: 50%;
+  transform: translateY(-50%);
+  background: none; border: none;
+  color: var(--gris-texte);
+  cursor: pointer; padding: 4px;
+}
+
+/* Bouton connexion */
+.btn-connexion {
+  background: var(--bleu-medical);
+  border: none; font-weight: 600;
+  letter-spacing: 0.5px;
+  transition: var(--transition);
+}
+.btn-connexion:hover {
+  background: #1a6fa0;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 15px rgba(41,128,185,0.4);
+}
+
+/* Urgence sans connexion */
+.urgence-sans-connexion {
+  text-align: center;
+}
+.urgence-sans-connexion a {
+  display: inline-flex;
+  align-items: center;
+  background: #FDEDEC;
+  color: var(--rouge-urgence);
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: var(--transition);
+}
+.urgence-sans-connexion a:hover {
+  background: var(--rouge-urgence);
+  color: white;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .auth-wrapper { flex-direction: column; }
+  .auth-left {
+    width: 100%; min-width: auto;
+    padding: 30px 20px;
+  }
+  .auth-right { padding: 20px; }
+  .auth-form-container { padding: 24px; }
+}
+
+/* Media queries pour les pages accounts */
+
+@media (max-width: 768px) {
+  .auth-wrapper {
+    padding: 15px;
+  }
+
+  .auth-form-container {
+    padding: 20px;
+  }
+
+  .auth-form-container h2 {
+    font-size: 1.5rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .auth-wrapper {
+    padding: 10px;
+  }
+
+  .auth-form-container {
+    padding: 15px;
+  }
+
+  .auth-form-container h2 {
+    font-size: 1.25rem;
+  }
+
+  .btn {
+    font-size: 0.875rem;
+    padding: 8px;
+  }
+}

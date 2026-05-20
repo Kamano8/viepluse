@@ -1,0 +1,304 @@
+{% extends 'base_dashboard.html' %}
+{% load static %}
+{% block titre_page %}Messagerie Interne{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+{% endblock %}
+
+{% block contenu_page %}
+
+<div class="row g-4">
+
+  <!-- Formulaire envoi -->
+  <div class="col-xl-5">
+    <div class="panel">
+      <div class="panel-header">
+        <h5>
+          <i class="fa fa-paper-plane me-2 text-primary"></i>
+          Nouveau message
+        </h5>
+      </div>
+      <div class="panel-body">
+
+        {% if messages %}
+          {% for message in messages %}
+            <div class="alert alert-{{ message.tags }} alert-dismissible fade show">
+              {{ message }}
+              <button type="button" class="btn-close"
+                      data-bs-dismiss="alert"></button>
+            </div>
+          {% endfor %}
+        {% endif %}
+
+        <form method="POST" action="{% url 'admin_envoyer_message' %}">
+          {% csrf_token %}
+
+          <!-- Type message -->
+          <div class="mb-3">
+            <label class="form-label fw-semibold">
+              Type de message *
+            </label>
+            <div class="d-flex flex-wrap gap-2">
+              {% for code, label in types_message %}
+              <div class="form-check">
+                <input class="form-check-input" type="radio"
+                       name="type_message" value="{{ code }}"
+                       id="type-{{ code }}"
+                       {% if code == 'INFO' %}checked{% endif %}>
+                <label class="form-check-label" for="type-{{ code }}">
+                  {% if code == 'URGENT' %}
+                    <span class="badge bg-danger">{{ label }}</span>
+                  {% elif code == 'ALERTE' %}
+                    <span class="badge bg-warning text-dark">{{ label }}</span>
+                  {% elif code == 'CONFIG' %}
+                    <span class="badge bg-primary">{{ label }}</span>
+                  {% elif code == 'MAINTENANCE' %}
+                    <span class="badge bg-secondary">{{ label }}</span>
+                  {% else %}
+                    <span class="badge bg-info">{{ label }}</span>
+                  {% endif %}
+                </label>
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+
+          <!-- Sujet -->
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Sujet *</label>
+            <input type="text" name="sujet" class="form-control"
+                   required placeholder="Objet du message...">
+          </div>
+
+          <!-- Cible -->
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Envoyer à *</label>
+            <select name="cible" class="form-select"
+                    id="select-cible" onchange="changerCible(this.value)">
+              {% for code, label in cibles %}
+              <option value="{{ code }}">{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <!-- Hôpital spécifique -->
+          <div class="mb-3 d-none" id="champ-hopital">
+            <label class="form-label fw-semibold">Hôpital</label>
+            <select name="hopital_cible" class="form-select">
+              <option value="">Choisir un hôpital...</option>
+              {% for h in hopitaux %}
+              <option value="{{ h.id }}">{{ h.nom }} — {{ h.ville }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <!-- Rôle spécifique -->
+          <div class="mb-3 d-none" id="champ-role">
+            <label class="form-label fw-semibold">Rôle</label>
+            <select name="role_cible" class="form-select">
+              <option value="">Choisir un rôle...</option>
+              {% for code, label in roles %}
+              <option value="{{ code }}">{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <!-- Utilisateur spécifique -->
+          <div class="mb-3 d-none" id="champ-user">
+            <label class="form-label fw-semibold">Utilisateur</label>
+            <select name="utilisateur_cible" class="form-select">
+              <option value="">Choisir un utilisateur...</option>
+              {% for u in utilisateurs %}
+              <option value="{{ u.id }}">
+                {{ u.get_full_name }} ({{ u.get_role_display }})
+              </option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <!-- Contenu -->
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Message *</label>
+            <textarea name="contenu" class="form-control"
+                      rows="6" required
+                      placeholder="Contenu du message..."></textarea>
+          </div>
+
+          <!-- Date expiration -->
+          <div class="mb-4">
+            <label class="form-label fw-semibold">
+              Expire le
+              <small class="text-muted">(optionnel)</small>
+            </label>
+            <input type="date" name="date_expiration"
+                   class="form-control">
+          </div>
+
+          <button type="submit"
+                  class="btn btn-primary w-100 btn-lg">
+            <i class="fa fa-paper-plane me-2"></i>
+            Envoyer le message
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Messages envoyés -->
+  <div class="col-xl-7">
+    <div class="panel">
+      <div class="panel-header">
+        <h5>
+          <i class="fa fa-inbox me-2 text-success"></i>
+          Messages envoyés
+        </h5>
+        <span class="badge bg-primary">
+          {{ messages_envoyes|length }}
+        </span>
+      </div>
+      <div class="panel-body p-0">
+        {% for msg in messages_envoyes %}
+        <div class="message-item" onclick="voirMessage({{ msg.id }})">
+          <div class="message-header">
+            <div class="d-flex align-items-center gap-2">
+              {% if msg.type_message == 'URGENT' %}
+                <span class="badge bg-danger">URGENT</span>
+              {% elif msg.type_message == 'ALERTE' %}
+                <span class="badge bg-warning text-dark">ALERTE</span>
+              {% elif msg.type_message == 'CONFIG' %}
+                <span class="badge bg-primary">CONFIG</span>
+              {% elif msg.type_message == 'MAINTENANCE' %}
+                <span class="badge bg-secondary">MAINTENANCE</span>
+              {% else %}
+                <span class="badge bg-info">INFO</span>
+              {% endif %}
+              <span class="fw-semibold">{{ msg.sujet }}</span>
+            </div>
+            <small class="text-muted">
+              {{ msg.date_envoi|date:"d/m/Y H:i" }}
+            </small>
+          </div>
+          <div class="message-body">
+            {{ msg.contenu|truncatechars:100 }}
+          </div>
+          <div class="message-footer">
+            <span class="text-muted small">
+              <i class="fa fa-users me-1"></i>
+              {% if msg.cible == 'TOUS' %}
+                Tous les utilisateurs
+              {% elif msg.cible == 'HOPITAL' and msg.hopital_cible %}
+                {{ msg.hopital_cible.nom }}
+              {% elif msg.cible == 'ROLE' %}
+                Rôle : {{ msg.role_cible }}
+              {% else %}
+                Utilisateur spécifique
+              {% endif %}
+            </span>
+            <span class="text-success small">
+              <i class="fa fa-check me-1"></i>
+              {{ msg.nb_destinataires }} destinataire(s)
+            </span>
+          </div>
+        </div>
+        {% empty %}
+        <div class="text-center py-5 text-muted">
+          <i class="fa fa-inbox fa-3x mb-3 d-block"></i>
+          Aucun message envoyé
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Modal détail message -->
+<div class="modal fade" id="modalMessage" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="modal-sujet">—</h5>
+        <button type="button" class="btn-close"
+                data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div id="modal-contenu" class="p-3"
+             style="background:#F8F9FA;border-radius:8px;
+                    white-space:pre-wrap;font-size:14px">
+        </div>
+        <div class="mt-3 text-muted small" id="modal-meta"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+.message-item {
+  padding: 16px 20px;
+  border-bottom: 1px solid #F5F5F5;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.message-item:hover { background: #F8F9FA; }
+.message-header {
+  display: flex; justify-content: space-between;
+  align-items: center; margin-bottom: 6px;
+}
+.message-body {
+  font-size: 13px; color: var(--gris-texte);
+  margin-bottom: 8px;
+}
+.message-footer {
+  display: flex; justify-content: space-between;
+  align-items: center;
+}
+</style>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Afficher/cacher champs selon cible
+function changerCible(valeur) {
+  document.getElementById('champ-hopital').classList.add('d-none');
+  document.getElementById('champ-role').classList.add('d-none');
+  document.getElementById('champ-user').classList.add('d-none');
+
+  if (valeur === 'HOPITAL') {
+    document.getElementById('champ-hopital').classList.remove('d-none');
+  } else if (valeur === 'ROLE') {
+    document.getElementById('champ-role').classList.remove('d-none');
+  } else if (valeur === 'UTILISATEUR') {
+    document.getElementById('champ-user').classList.remove('d-none');
+  }
+}
+
+// Données messages pour modal
+const messagesData = {
+  {% for msg in messages_envoyes %}
+  {{ msg.id }}: {
+    sujet: "{{ msg.sujet|escapejs }}",
+    contenu: "{{ msg.contenu|escapejs }}",
+    type: "{{ msg.get_type_message_display }}",
+    date: "{{ msg.date_envoi|date:'d/m/Y H:i' }}",
+    destinataires: {{ msg.nb_destinataires }},
+  },
+  {% endfor %}
+};
+
+function voirMessage(id) {
+  const msg = messagesData[id];
+  if (!msg) return;
+  document.getElementById('modal-sujet').textContent = msg.sujet;
+  document.getElementById('modal-contenu').textContent = msg.contenu;
+  document.getElementById('modal-meta').innerHTML =
+    `<i class="fa fa-calendar me-1"></i>${msg.date} •
+     <i class="fa fa-users ms-2 me-1"></i>${msg.destinataires} destinataire(s) •
+     <span class="badge bg-secondary">${msg.type}</span>`;
+  new bootstrap.Modal(
+    document.getElementById('modalMessage')
+  ).show();
+}
+</script>
+{% endblock %}

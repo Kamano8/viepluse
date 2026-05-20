@@ -1,0 +1,41 @@
+{% extends 'base_public.html' %}
+{% block titre %}Contact — ViePlus{% endblock %}
+{% block page_contenu %}
+<div class="container py-5">
+  <h1 class="fw-bold mb-4">
+    <i class="fa fa-envelope me-3 text-primary"></i>Contactez-nous
+  </h1>
+  <div class="row">
+    <div class="col-md-6">
+      <div class="card border-0 shadow-sm p-4">
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Nom complet</label>
+          <input type="text" class="form-control" placeholder="Votre nom">
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Email</label>
+          <input type="email" class="form-control" placeholder="votre@email.com">
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Message</label>
+          <textarea class="form-control" rows="5"
+                    placeholder="Votre message..."></textarea>
+        </div>
+        <button class="btn btn-primary w-100">
+          <i class="fa fa-paper-plane me-2"></i>Envoyer
+        </button>
+      </div>
+    </div>
+    <div class="col-md-6">
+      <div class="p-4">
+        <h5 class="fw-bold mb-3">Informations de contact</h5>
+        <p><i class="fa fa-location-dot text-danger me-2"></i>Conakry, Guinée</p>
+        <p><i class="fa fa-phone text-success me-2"></i>+224 6XX XX XX XX</p>
+        <p><i class="fa fa-envelope text-primary me-2"></i>contact@viepluse.gn</p>
+        <p><i class="fa fa-phone-volume text-danger me-2"></i>
+           Urgences : <strong>115</strong></p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

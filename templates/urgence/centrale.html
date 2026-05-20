@@ -1,0 +1,658 @@
+{% extends 'base_dashboard.html' %}
+{% load static %}
+
+{% block titre_page %}Centrale d'Urgence{% endblock %}
+{% block sous_titre_page %}Dispatch temps réel{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+<style>
+.centrale-wrapper {
+  display: flex; gap: 16px;
+  height: calc(100vh - 140px);
+  overflow: hidden;
+}
+.centrale-col-gauche {
+  width: 320px; flex-shrink: 0;
+  display: flex; flex-direction: column;
+  overflow: hidden;
+}
+.centrale-col-centre {
+  flex: 1; min-width: 0;
+}
+.centrale-col-droite {
+  width: 340px; flex-shrink: 0;
+  display: flex; flex-direction: column;
+  overflow: hidden;
+}
+.col-panel {
+  background: white; border-radius: 10px;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+  display: flex; flex-direction: column;
+  overflow: hidden; height: 100%;
+}
+.col-panel-header {
+  padding: 14px 16px;
+  border-bottom: 1px solid #F0F2F5;
+  flex-shrink: 0;
+}
+.col-panel-body {
+  flex: 1; overflow-y: auto; padding: 0;
+}
+.carte-urgence {
+  width: 100%; height: 100%;
+  border-radius: 10px;
+}
+/* Appels liste */
+.appel-item {
+  padding: 12px 16px;
+  border-bottom: 1px solid #F5F5F5;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.appel-item:hover,
+.appel-item.selected {
+  background: #EBF5FB;
+}
+.appel-item.p1 { border-left: 4px solid var(--rouge-urgence); }
+.appel-item.p2 { border-left: 4px solid var(--orange-alerte); }
+.appel-item.p3 { border-left: 4px solid var(--vert-sante); }
+.appel-type {
+  font-size: 13px; font-weight: 600;
+  color: var(--bleu-nuit);
+}
+.appel-meta {
+  font-size: 11px; color: var(--gris-texte);
+  margin-top: 2px;
+}
+.appel-attente {
+  font-size: 11px; font-weight: 700;
+  color: var(--rouge-urgence);
+}
+/* Ambulances liste */
+.ambulance-item {
+  padding: 10px 16px;
+  border-bottom: 1px solid #F5F5F5;
+  display: flex; align-items: center; gap: 10px;
+  cursor: pointer; transition: background 0.2s;
+}
+.ambulance-item:hover { background: #F8F9FA; }
+.ambulance-item.selected { background: #EAFAF1; }
+.ambulance-dot {
+  width: 10px; height: 10px; border-radius: 50%;
+  flex-shrink: 0;
+}
+.ambulance-dot.disponible { background: var(--vert-sante); }
+.ambulance-dot.en_mission { background: var(--rouge-urgence); }
+.ambulance-dot.maintenance { background: var(--gris-texte); }
+.ambulance-info { flex: 1; }
+.ambulance-immat {
+  font-size: 13px; font-weight: 700;
+  font-family: monospace; color: var(--bleu-nuit);
+}
+.ambulance-statut {
+  font-size: 11px; color: var(--gris-texte);
+}
+/* Panel dispatch droite */
+.dispatch-panel {
+  padding: 16px;
+}
+.dispatch-section {
+  margin-bottom: 20px;
+}
+.dispatch-section h6 {
+  font-size: 12px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 1px;
+  color: var(--gris-texte); margin-bottom: 10px;
+}
+.dispatch-info-row {
+  display: flex; justify-content: space-between;
+  padding: 6px 0; font-size: 13px;
+  border-bottom: 1px solid #F5F5F5;
+}
+.dispatch-info-label { color: var(--gris-texte); }
+.btn-dispatch-principal {
+  width: 100%; padding: 16px;
+  background: var(--rouge-urgence);
+  color: white; border: none;
+  border-radius: 10px; font-size: 16px;
+  font-weight: 700; cursor: pointer;
+  transition: all 0.3s;
+  display: flex; align-items: center;
+  justify-content: center; gap: 10px;
+}
+.btn-dispatch-principal:hover {
+  background: #c0392b;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(231,76,60,0.4);
+}
+.btn-dispatch-principal:disabled {
+  background: var(--gris-texte);
+  cursor: not-allowed; transform: none;
+}
+/* Nouveau appel form */
+.nouvel-appel-form {
+  padding: 16px;
+}
+</style>
+{% endblock %}
+
+{% block contenu_page %}
+
+<!-- Stats bar -->
+<div class="row g-2 mb-3">
+  <div class="col-6 col-lg-2">
+    <div class="kpi-card rouge" style="padding:12px">
+      <div class="kpi-icon text-danger" style="font-size:20px">
+        <i class="fa fa-phone"></i>
+      </div>
+      <div>
+        <div class="kpi-valeur" style="font-size:20px">
+          {{ stats.total_jour }}
+        </div>
+        <div class="kpi-label" style="font-size:11px">
+          Appels aujourd'hui
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-2">
+    <div class="kpi-card rouge" style="padding:12px">
+      <div class="kpi-icon text-danger" style="font-size:20px">
+        <i class="fa fa-circle-exclamation"></i>
+      </div>
+      <div>
+        <div class="kpi-valeur" style="font-size:20px">
+          {{ stats.p1 }}
+        </div>
+        <div class="kpi-label" style="font-size:11px">P1 Critiques</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-2">
+    <div class="kpi-card orange" style="padding:12px">
+      <div class="kpi-icon text-warning" style="font-size:20px">
+        <i class="fa fa-triangle-exclamation"></i>
+      </div>
+      <div>
+        <div class="kpi-valeur" style="font-size:20px">
+          {{ stats.p2 }}
+        </div>
+        <div class="kpi-label" style="font-size:11px">P2 Urgents</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-2">
+    <div class="kpi-card vert" style="padding:12px">
+      <div class="kpi-icon text-success" style="font-size:20px">
+        <i class="fa fa-truck-medical"></i>
+      </div>
+      <div>
+        <div class="kpi-valeur" style="font-size:20px">
+          {{ stats.ambulances_dispo }}
+        </div>
+        <div class="kpi-label" style="font-size:11px">
+          Ambulances dispo
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-2">
+    <div class="kpi-card vert" style="padding:12px">
+      <div class="kpi-icon text-success" style="font-size:20px">
+        <i class="fa fa-check-circle"></i>
+      </div>
+      <div>
+        <div class="kpi-valeur" style="font-size:20px">
+          {{ stats.termines }}
+        </div>
+        <div class="kpi-label" style="font-size:11px">
+          Terminés
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-2">
+    <button class="btn btn-danger w-100 h-100 fw-bold"
+            onclick="ouvrirNouvelAppel()"
+            style="border-radius:10px;font-size:14px">
+      <i class="fa fa-phone-volume d-block fa-2x mb-1"></i>
+      Nouvel Appel
+    </button>
+  </div>
+</div>
+
+<!-- Layout 3 colonnes -->
+<div class="centrale-wrapper">
+
+  <!-- COLONNE GAUCHE — Appels entrants -->
+  <div class="centrale-col-gauche">
+    <div class="col-panel">
+      <div class="col-panel-header">
+        <div class="d-flex justify-content-between align-items-center">
+          <h6 class="fw-bold mb-0">
+            <i class="fa fa-phone me-2 text-danger"></i>
+            Appels en cours
+          </h6>
+          <span class="badge bg-danger">
+            {{ appels_actifs.count }}
+          </span>
+        </div>
+      </div>
+      <div class="col-panel-body" id="liste-appels">
+        {% for appel in appels_actifs %}
+        <div class="appel-item {{ appel.niveau_triage|lower }}"
+             onclick="selectionnerAppel({{ appel.id }}, '{{ appel.niveau_triage }}', '{{ appel.get_type_urgence_display }}', '{{ appel.telephone }}', '{{ appel.localisation_texte|escapejs }}')"
+             id="appel-{{ appel.id }}">
+          <div class="d-flex justify-content-between align-items-start">
+            <div>
+              <span class="badge-{{ appel.niveau_triage|lower }}">
+                {{ appel.niveau_triage }}
+              </span>
+              <span class="appel-type ms-2">
+                {{ appel.get_type_urgence_display }}
+              </span>
+            </div>
+            <span class="appel-attente">
+              {{ appel.duree_attente }}min
+            </span>
+          </div>
+          <div class="appel-meta mt-1">
+            <i class="fa fa-phone me-1"></i>{{ appel.telephone }}
+          </div>
+          <div class="appel-meta">
+            <i class="fa fa-location-dot me-1"></i>
+            {{ appel.localisation_texte|truncatechars:40 }}
+          </div>
+          <div class="mt-1">
+            {% if appel.statut == 'RECU' %}
+              <span class="badge bg-danger" style="font-size:10px">
+                En attente
+              </span>
+            {% elif appel.statut == 'DISPATCHE' %}
+              <span class="badge bg-warning" style="font-size:10px">
+                Dispatché
+              </span>
+            {% elif appel.statut == 'EN_COURS' %}
+              <span class="badge bg-success" style="font-size:10px">
+                En cours
+              </span>
+            {% endif %}
+          </div>
+        </div>
+        {% empty %}
+        <div class="text-center py-5 text-muted">
+          <i class="fa fa-check-circle fa-3x mb-3 d-block text-success"></i>
+          <div>Aucun appel en attente</div>
+          <small>Toutes les urgences sont traitées</small>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- COLONNE CENTRE — Carte -->
+  <div class="centrale-col-centre">
+    <div class="col-panel">
+      <div id="carte-centrale" class="carte-urgence"></div>
+    </div>
+  </div>
+
+  <!-- COLONNE DROITE — Dispatch -->
+  <div class="centrale-col-droite">
+    <div class="col-panel">
+      <div class="col-panel-header">
+        <h6 class="fw-bold mb-0">
+          <i class="fa fa-crosshairs me-2 text-primary"></i>
+          Panel Dispatch
+        </h6>
+      </div>
+      <div class="col-panel-body">
+
+        <!-- Détails appel sélectionné -->
+        <div class="dispatch-panel" id="panel-appel">
+          <div id="appel-vide" class="text-center text-muted py-4">
+            <i class="fa fa-hand-pointer fa-3x mb-3 d-block"></i>
+            <div>Sélectionnez un appel<br>dans la liste</div>
+          </div>
+
+          <div id="appel-details" class="d-none">
+            <div class="dispatch-section">
+              <h6>Détails de l'appel</h6>
+              <div class="text-center mb-3">
+                <span id="detail-triage" class="badge-p2"
+                      style="font-size:18px;padding:8px 20px">
+                  P2
+                </span>
+              </div>
+              <div class="dispatch-info-row">
+                <span class="dispatch-info-label">Type</span>
+                <span id="detail-type" class="fw-semibold">—</span>
+              </div>
+              <div class="dispatch-info-row">
+                <span class="dispatch-info-label">Téléphone</span>
+                <span id="detail-tel">—</span>
+              </div>
+              <div class="dispatch-info-row">
+                <span class="dispatch-info-label">Localisation</span>
+                <span id="detail-loc" style="font-size:12px">—</span>
+              </div>
+            </div>
+
+            <!-- Sélection ambulance -->
+            <div class="dispatch-section">
+              <h6>Choisir une ambulance</h6>
+              <div id="liste-ambulances-dispatch">
+                {% for amb in ambulances %}
+                {% if amb.est_disponible %}
+                <div class="ambulance-item"
+                     onclick="selectionnerAmbulance({{ amb.id }}, '{{ amb.immatriculation }}')"
+                     id="amb-{{ amb.id }}">
+                  <div class="ambulance-dot disponible"></div>
+                  <div class="ambulance-info">
+                    <div class="ambulance-immat">
+                      {{ amb.immatriculation }}
+                    </div>
+                    <div class="ambulance-statut">
+                      {{ amb.get_type_display }} •
+                      {{ amb.hopital.ville }}
+                    </div>
+                  </div>
+                  <i class="fa fa-chevron-right text-muted"
+                     style="font-size:12px"></i>
+                </div>
+                {% endif %}
+                {% endfor %}
+              </div>
+            </div>
+
+            <!-- Sélection hôpital -->
+            <div class="dispatch-section">
+              <h6>Hôpital destination</h6>
+              <select class="form-select form-select-sm"
+                      id="select-hopital">
+                <option value="">Sélectionner un hôpital...</option>
+                {% for h in hopitaux %}
+                <option value="{{ h.id }}">
+                  {{ h.nom }} — {{ h.ville }}
+                  ({{ h.lits_libres }} lits libres)
+                </option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <!-- Bouton dispatch -->
+            <button class="btn-dispatch-principal"
+                    id="btn-dispatch"
+                    onclick="dispatcher()"
+                    disabled>
+              <i class="fa fa-truck-medical"></i>
+              DISPATCHER L'AMBULANCE
+            </button>
+
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Modal nouvel appel -->
+<div class="modal fade" id="modalNouvelAppel" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header bg-danger text-white">
+        <h5 class="modal-title fw-bold">
+          <i class="fa fa-phone me-2"></i>
+          Enregistrer un appel d'urgence
+        </h5>
+        <button type="button" class="btn-close btn-close-white"
+                data-bs-dismiss="modal"></button>
+      </div>
+      <form method="POST" action="{% url 'urgence_nouvel_appel' %}">
+        {% csrf_token %}
+        <div class="modal-body">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Nom appelant</label>
+              <input type="text" name="appelant_nom"
+                     class="form-control"
+                     placeholder="Nom (optionnel)">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">
+                Téléphone *
+              </label>
+              <input type="tel" name="telephone"
+                     class="form-control" required
+                     placeholder="+224 6XX XX XX XX">
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-semibold">
+                Localisation *
+              </label>
+              <textarea name="localisation" class="form-control"
+                        rows="2" required
+                        placeholder="Adresse ou description précise...">
+              </textarea>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">
+                Type d'urgence
+              </label>
+              <select name="type_urgence" class="form-select">
+                {% for code, label in appels_actifs.model.TYPES_URGENCE %}
+                <option value="{{ code }}">{{ label }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">
+                Niveau de triage
+              </label>
+              <select name="niveau_triage" class="form-select">
+                <option value="P1">🔴 P1 — Critique</option>
+                <option value="P2" selected>🟠 P2 — Urgent</option>
+                <option value="P3">🟢 P3 — Non urgent</option>
+              </select>
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-semibold">Description</label>
+              <textarea name="description" class="form-control"
+                        rows="2"
+                        placeholder="Détails supplémentaires...">
+              </textarea>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary"
+                  data-bs-dismiss="modal">Annuler</button>
+          <button type="submit" class="btn btn-danger fw-bold px-4">
+            <i class="fa fa-phone me-2"></i>
+            Enregistrer l'appel
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Variables globales
+let appel_selectionne_id = null;
+let ambulance_selectionnee_id = null;
+let carte = null;
+let marqueur_urgence = null;
+
+// Initialiser carte centrale
+document.addEventListener('DOMContentLoaded', () => {
+  carte = L.map('carte-centrale', {
+    zoomControl: true
+  }).setView([9.5370, -13.6773], 10);
+
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '© OpenStreetMap'
+  }).addTo(carte);
+
+  // Marqueurs ambulances
+  {% for amb in ambulances %}
+  {% if amb.gps_lat and amb.gps_lng %}
+  L.marker([{{ amb.gps_lat }}, {{ amb.gps_lng }}], {
+    icon: L.divIcon({
+      html: `<div style="background:{% if amb.est_disponible %}#27AE60{% else %}#E74C3C{% endif %};
+             width:16px;height:16px;border-radius:4px;
+             border:2px solid white;
+             box-shadow:0 2px 6px rgba(0,0,0,0.3)"></div>`,
+      iconSize: [16, 16], className: ''
+    })
+  }).addTo(carte)
+   .bindPopup('🚑 {{ amb.immatriculation }} — {{ amb.get_statut_display }}');
+  {% endif %}
+  {% endfor %}
+
+  // Marqueurs hôpitaux
+  {% for h in hopitaux %}
+  {% if h.gps_lat and h.gps_lng %}
+  L.marker([{{ h.gps_lat }}, {{ h.gps_lng }}], {
+    icon: L.divIcon({
+      html: `<div style="background:#2980B9;width:14px;height:14px;
+             border-radius:50%;border:2px solid white;
+             box-shadow:0 2px 6px rgba(0,0,0,0.3)"></div>`,
+      iconSize: [14, 14], className: ''
+    })
+  }).addTo(carte)
+   .bindPopup('🏥 {{ h.nom }}');
+  {% endif %}
+  {% endfor %}
+});
+
+// Sélectionner un appel
+function selectionnerAppel(id, triage, type, tel, localisation) {
+  // Désélectionner précédent
+  document.querySelectorAll('.appel-item').forEach(el => {
+    el.classList.remove('selected');
+  });
+
+  // Sélectionner nouveau
+  const el = document.getElementById(`appel-${id}`);
+  if (el) el.classList.add('selected');
+
+  appel_selectionne_id = id;
+
+  // Afficher détails
+  document.getElementById('appel-vide').classList.add('d-none');
+  document.getElementById('appel-details').classList.remove('d-none');
+
+  // Remplir infos
+  const badgeTriage = document.getElementById('detail-triage');
+  badgeTriage.textContent = triage;
+  badgeTriage.className = `badge-${triage.toLowerCase()}`;
+  badgeTriage.style.fontSize = '18px';
+  badgeTriage.style.padding = '8px 20px';
+
+  document.getElementById('detail-type').textContent = type;
+  document.getElementById('detail-tel').textContent = tel;
+  document.getElementById('detail-loc').textContent = localisation;
+
+  // Marqueur sur carte (position approximative Conakry par défaut)
+  if (marqueur_urgence) {
+    carte.removeLayer(marqueur_urgence);
+  }
+  marqueur_urgence = L.marker([9.5370, -13.6773], {
+    icon: L.divIcon({
+      html: `<div style="background:#E74C3C;width:20px;height:20px;
+             border-radius:50%;border:3px solid white;
+             box-shadow:0 0 0 3px rgba(231,76,60,0.4);
+             animation:pulse 1.5s infinite"></div>`,
+      iconSize: [20, 20], className: ''
+    })
+  }).addTo(carte)
+   .bindPopup(`🚨 URGENCE — ${type}`)
+   .openPopup();
+
+  carte.setView([9.5370, -13.6773], 12);
+
+  verifierDispatch();
+}
+
+// Sélectionner ambulance
+function selectionnerAmbulance(id, immat) {
+  document.querySelectorAll('.ambulance-item').forEach(el => {
+    el.classList.remove('selected');
+  });
+  const el = document.getElementById(`amb-${id}`);
+  if (el) el.classList.add('selected');
+  ambulance_selectionnee_id = id;
+  verifierDispatch();
+}
+
+// Vérifier si dispatch possible
+function verifierDispatch() {
+  const btn = document.getElementById('btn-dispatch');
+  if (appel_selectionne_id && ambulance_selectionnee_id) {
+    btn.disabled = false;
+  } else {
+    btn.disabled = true;
+  }
+}
+
+// Dispatcher
+async function dispatcher() {
+  const hopital_id = document.getElementById('select-hopital').value;
+
+  const formData = new FormData();
+  formData.append('appel_id', appel_selectionne_id);
+  formData.append('ambulance_id', ambulance_selectionnee_id);
+  formData.append('hopital_id', hopital_id);
+  formData.append('csrfmiddlewaretoken', getCsrf());
+
+  const btn = document.getElementById('btn-dispatch');
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fa fa-spinner fa-spin me-2"></i>Envoi...';
+
+  try {
+    const response = await fetch('{% url "urgence_dispatch" %}', {
+      method: 'POST',
+      body: formData
+    });
+    const data = await response.json();
+
+    if (data.success) {
+      showToast(data.message, 'success');
+      setTimeout(() => location.reload(), 2000);
+    } else {
+      showToast(data.message, 'error');
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fa fa-truck-medical me-2"></i>DISPATCHER';
+    }
+  } catch (e) {
+    showToast('Erreur de connexion', 'error');
+    btn.disabled = false;
+  }
+}
+
+// Ouvrir modal nouvel appel
+function ouvrirNouvelAppel() {
+  const modal = new bootstrap.Modal(
+    document.getElementById('modalNouvelAppel')
+  );
+  modal.show();
+}
+
+// Rafraîchir appels toutes les 30 secondes
+setInterval(() => {
+  fetch('{% url "urgence_api_live" %}')
+    .then(r => r.json())
+    .then(data => {
+      // Mettre à jour badge compteur
+      console.log(`${data.appels.length} appels actifs`);
+    });
+}, 30000);
+</script>
+{% endblock %}

@@ -1,0 +1,370 @@
+{% extends 'base_dashboard.html' %}
+{% block titre_page %}Ajouter un Hôpital{% endblock %}
+
+{% block contenu_page %}
+<div class="row justify-content-center">
+  <div class="col-xl-9">
+    <form method="POST" id="form-hopital">
+      {% csrf_token %}
+
+      <div class="panel mb-4">
+        <div class="panel-header">
+          <h5>
+            <i class="fa fa-hospital me-2 text-primary"></i>
+            Informations de l'hôpital
+          </h5>
+        </div>
+        <div class="panel-body">
+          <div class="row g-3">
+
+            <div class="col-md-8">
+              <label class="form-label fw-semibold">Nom *</label>
+              <input type="text" name="nom" class="form-control"
+                     required placeholder="Ex: CHU Ignace Deen">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">Type *</label>
+              <select name="type" class="form-select" required>
+                {% for code, label in types_hopital %}
+                <option value="{{ code }}">{{ label }}</option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="col-12">
+              <label class="form-label fw-semibold">Adresse *</label>
+              <textarea name="adresse" class="form-control"
+                        rows="2" required
+                        placeholder="Adresse complète..."></textarea>
+            </div>
+
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">Ville *</label>
+              <input type="text" name="ville" id="champ-ville"
+                     class="form-control" required
+                     placeholder="Ex: Conakry">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">Pays</label>
+              <input type="text" name="pays" class="form-control"
+                     value="Guinée">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">Capacité (lits)</label>
+              <input type="number" name="capacite_lits"
+                     class="form-control" value="0" min="0">
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Téléphone *</label>
+              <input type="tel" name="telephone" class="form-control"
+                     required placeholder="+224 6XX XX XX XX">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Email</label>
+              <input type="email" name="email" class="form-control"
+                     placeholder="contact@hopital.gn">
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+      <!-- Section GPS -->
+      <div class="panel mb-4">
+        <div class="panel-header">
+          <h5>
+            <i class="fa fa-map-location-dot me-2 text-danger"></i>
+            Localisation GPS
+          </h5>
+        </div>
+        <div class="panel-body">
+
+          <!-- Boutons détection -->
+          <div class="row g-3 mb-4">
+            <div class="col-md-6">
+              <button type="button"
+                      class="btn btn-danger w-100 btn-lg"
+                      onclick="detecterGPS()">
+                <i class="fa fa-crosshairs me-2"></i>
+                Détecter ma position GPS
+              </button>
+              <small class="text-muted d-block mt-1 text-center">
+                Utilise le GPS de votre appareil
+              </small>
+            </div>
+            <div class="col-md-6">
+              <button type="button"
+                      class="btn btn-outline-primary w-100 btn-lg"
+                      onclick="rechercherAdresse()">
+                <i class="fa fa-magnifying-glass me-2"></i>
+                Rechercher par nom de ville
+              </button>
+              <small class="text-muted d-block mt-1 text-center">
+                Entrez le nom de la ville ci-dessus
+              </small>
+            </div>
+          </div>
+
+          <!-- Status GPS -->
+          <div id="gps-status" class="alert d-none mb-3"></div>
+
+          <!-- Carte de sélection -->
+          <div style="position:relative;border-radius:12px;
+                      overflow:hidden;border:2px solid #E8ECEF;
+                      margin-bottom:16px">
+            <div id="carte-gps" style="height:350px;width:100%"></div>
+            <div style="position:absolute;bottom:12px;left:50%;
+                        transform:translateX(-50%);
+                        background:rgba(26,37,47,0.85);
+                        color:white;padding:6px 14px;
+                        border-radius:20px;font-size:12px;
+                        pointer-events:none;">
+              <i class="fa fa-hand-pointer me-1"></i>
+              Cliquez sur la carte pour positionner l'hôpital
+            </div>
+          </div>
+
+          <!-- Coordonnées -->
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">
+                <i class="fa fa-up-down me-1 text-danger"></i>
+                Latitude
+              </label>
+              <div class="input-group">
+                <input type="text" name="gps_lat" id="champ-lat"
+                       class="form-control font-monospace"
+                       placeholder="Ex: 9.537000">
+                <button type="button" class="btn btn-outline-secondary"
+                        onclick="copierCoords()"
+                        title="Copier coordonnées">
+                  <i class="fa fa-copy"></i>
+                </button>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">
+                <i class="fa fa-left-right me-1 text-danger"></i>
+                Longitude
+              </label>
+              <input type="text" name="gps_lng" id="champ-lng"
+                     class="form-control font-monospace"
+                     placeholder="Ex: -13.677300">
+            </div>
+          </div>
+
+          <!-- Adresse détectée -->
+          <div id="adresse-detectee" class="mt-3 d-none">
+            <div class="alert alert-success mb-0">
+              <i class="fa fa-location-dot me-2"></i>
+              <strong>Position détectée :</strong>
+              <span id="texte-adresse">—</span>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <div class="d-flex gap-3 justify-content-end">
+        <a href="{% url 'admin_hopitaux' %}"
+           class="btn btn-outline-secondary">
+          <i class="fa fa-arrow-left me-2"></i>Annuler
+        </a>
+        <button type="submit" class="btn btn-primary btn-lg px-5">
+          <i class="fa fa-save me-2"></i>
+          Enregistrer l'hôpital
+        </button>
+      </div>
+
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let carte = null;
+let marqueur = null;
+
+// Initialiser la carte
+document.addEventListener('DOMContentLoaded', () => {
+  carte = L.map('carte-gps').setView([9.5370, -13.6773], 8);
+
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '© OpenStreetMap'
+  }).addTo(carte);
+
+  // Clic sur carte → placer marqueur
+  carte.on('click', (e) => {
+    placerMarqueur(e.latlng.lat, e.latlng.lng);
+    obtenirAdresse(e.latlng.lat, e.latlng.lng);
+  });
+
+  // Si coordonnées déjà remplies
+  const lat = document.getElementById('champ-lat').value;
+  const lng = document.getElementById('champ-lng').value;
+  if (lat && lng) {
+    placerMarqueur(parseFloat(lat), parseFloat(lng));
+  }
+});
+
+// Placer marqueur sur la carte
+function placerMarqueur(lat, lng) {
+  if (marqueur) carte.removeLayer(marqueur);
+
+  marqueur = L.marker([lat, lng], {
+    draggable: true,
+    icon: L.divIcon({
+      html: `<div style="
+        background:var(--rouge-urgence,#E74C3C);
+        width:20px;height:20px;border-radius:50%;
+        border:3px solid white;
+        box-shadow:0 2px 8px rgba(0,0,0,0.4)
+      "></div>`,
+      iconSize: [20, 20],
+      iconAnchor: [10, 10],
+      className: ''
+    })
+  }).addTo(carte);
+
+  // Drag marqueur → mise à jour coordonnées
+  marqueur.on('dragend', (e) => {
+    const pos = e.target.getLatLng();
+    mettreAJourCoords(pos.lat, pos.lng);
+    obtenirAdresse(pos.lat, pos.lng);
+  });
+
+  mettreAJourCoords(lat, lng);
+  carte.setView([lat, lng], 14);
+}
+
+// Mettre à jour les champs latitude/longitude
+function mettreAJourCoords(lat, lng) {
+  document.getElementById('champ-lat').value = lat.toFixed(6);
+  document.getElementById('champ-lng').value = lng.toFixed(6);
+}
+
+// Détecter GPS automatiquement
+function detecterGPS() {
+  const status = document.getElementById('gps-status');
+  status.className = 'alert alert-info';
+  status.classList.remove('d-none');
+  status.innerHTML = '<i class="fa fa-spinner fa-spin me-2"></i>Détection de votre position en cours...';
+
+  if (!navigator.geolocation) {
+    status.className = 'alert alert-danger';
+    status.innerHTML = '<i class="fa fa-xmark me-2"></i>GPS non disponible sur cet appareil.';
+    return;
+  }
+
+  navigator.geolocation.getCurrentPosition(
+    (position) => {
+      const lat = position.coords.latitude;
+      const lng = position.coords.longitude;
+      const precision = position.coords.accuracy;
+
+      placerMarqueur(lat, lng);
+      obtenirAdresse(lat, lng);
+
+      status.className = 'alert alert-success';
+      status.innerHTML = `
+        <i class="fa fa-check me-2"></i>
+        <strong>Position détectée !</strong>
+        Précision : ±${Math.round(precision)}m •
+        Lat: ${lat.toFixed(6)}, Lng: ${lng.toFixed(6)}
+      `;
+    },
+    (erreur) => {
+      status.className = 'alert alert-danger';
+      let msg = 'Erreur de géolocalisation.';
+      if (erreur.code === 1) msg = 'Permission refusée. Autorisez l\'accès au GPS.';
+      if (erreur.code === 2) msg = 'Position indisponible. Vérifiez votre GPS.';
+      if (erreur.code === 3) msg = 'Délai dépassé. Réessayez.';
+      status.innerHTML = `<i class="fa fa-xmark me-2"></i>${msg}`;
+    },
+    {
+      enableHighAccuracy: true,
+      timeout: 10000,
+      maximumAge: 0
+    }
+  );
+}
+
+// Rechercher par nom de ville
+function rechercherAdresse() {
+  const ville = document.getElementById('champ-ville').value.trim();
+
+  if (!ville) {
+    showToast('Entrez d\'abord le nom de la ville', 'warning');
+    document.getElementById('champ-ville').focus();
+    return;
+  }
+
+  const status = document.getElementById('gps-status');
+  status.className = 'alert alert-info';
+  status.classList.remove('d-none');
+  status.innerHTML = `<i class="fa fa-spinner fa-spin me-2"></i>Recherche de "${ville} Guinée"...`;
+
+  // Nominatim API (OpenStreetMap) — gratuit
+  const url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(ville + ' Guinée')}&format=json&limit=1`;
+
+  fetch(url, {
+    headers: { 'Accept-Language': 'fr' }
+  })
+  .then(r => r.json())
+  .then(data => {
+    if (data && data.length > 0) {
+      const result = data[0];
+      const lat = parseFloat(result.lat);
+      const lng = parseFloat(result.lon);
+
+      placerMarqueur(lat, lng);
+
+      status.className = 'alert alert-success';
+      status.innerHTML = `
+        <i class="fa fa-check me-2"></i>
+        <strong>${result.display_name}</strong><br>
+        <small>Cliquez sur la carte ou faites glisser le marqueur pour affiner la position</small>
+      `;
+    } else {
+      status.className = 'alert alert-warning';
+      status.innerHTML = `<i class="fa fa-triangle-exclamation me-2"></i>Ville "${ville}" non trouvée. Essayez un autre nom ou cliquez directement sur la carte.`;
+    }
+  })
+  .catch(() => {
+    status.className = 'alert alert-danger';
+    status.innerHTML = '<i class="fa fa-xmark me-2"></i>Erreur de connexion. Cliquez directement sur la carte.';
+  });
+}
+
+// Obtenir adresse depuis coordonnées (reverse geocoding)
+function obtenirAdresse(lat, lng) {
+  const url = `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json`;
+
+  fetch(url, { headers: { 'Accept-Language': 'fr' } })
+  .then(r => r.json())
+  .then(data => {
+    if (data && data.display_name) {
+      const div = document.getElementById('adresse-detectee');
+      const texte = document.getElementById('texte-adresse');
+      div.classList.remove('d-none');
+      texte.textContent = data.display_name;
+    }
+  })
+  .catch(() => {});
+}
+
+// Copier coordonnées
+function copierCoords() {
+  const lat = document.getElementById('champ-lat').value;
+  const lng = document.getElementById('champ-lng').value;
+  if (lat && lng) {
+    navigator.clipboard.writeText(`${lat}, ${lng}`);
+    showToast('Coordonnées copiées !', 'success');
+  } else {
+    showToast('Aucune coordonnée à copier', 'warning');
+  }
+}
+</script>
+{% endblock %}

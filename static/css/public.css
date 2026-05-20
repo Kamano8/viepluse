@@ -1,0 +1,230 @@
+/* ═══════════════════════════════════════
+   VIEPLUSE — CSS PORTAIL PUBLIC
+   ═══════════════════════════════════════ */
+
+/* ── HERO ── */
+.hero-section {
+  min-height: 90vh;
+  background: linear-gradient(135deg, #1A252F 0%, #2C3E50 60%, #1A3A4A 100%);
+  display: flex; align-items: center;
+  position: relative; overflow: hidden;
+  padding: 80px 0 60px;
+}
+.hero-section::before {
+  content: '';
+  position: absolute; top: 0; left: 0;
+  right: 0; bottom: 0;
+  background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.02'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+}
+.min-vh-section { min-height: 70vh; }
+.hero-badge {
+  display: inline-flex; align-items: center;
+  background: rgba(255,255,255,0.1);
+  color: rgba(255,255,255,0.9);
+  padding: 6px 16px; border-radius: 20px;
+  font-size: 13px; font-weight: 500;
+  border: 1px solid rgba(255,255,255,0.15);
+}
+.hero-titre {
+  font-size: clamp(36px, 5vw, 56px);
+  font-weight: 800; color: white;
+  line-height: 1.15; margin: 16px 0;
+}
+.hero-sous-titre {
+  color: rgba(255,255,255,0.7);
+  font-size: 18px; line-height: 1.7;
+  max-width: 500px;
+}
+.btn-hero-urgence {
+  display: inline-flex; align-items: center;
+  background: var(--rouge-urgence);
+  color: white; padding: 14px 28px;
+  border-radius: 8px; font-weight: 700;
+  font-size: 16px; text-decoration: none;
+  transition: var(--transition);
+  box-shadow: 0 4px 20px rgba(231,76,60,0.4);
+}
+.btn-hero-urgence:hover {
+  background: #c0392b; color: white;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 30px rgba(231,76,60,0.5);
+}
+.btn-hero-secondaire {
+  display: inline-flex; align-items: center;
+  background: rgba(255,255,255,0.1);
+  color: white; padding: 14px 28px;
+  border-radius: 8px; font-weight: 600;
+  font-size: 16px; text-decoration: none;
+  border: 1px solid rgba(255,255,255,0.3);
+  transition: var(--transition);
+}
+.btn-hero-secondaire:hover {
+  background: rgba(255,255,255,0.2);
+  color: white; transform: translateY(-2px);
+}
+.hero-urgence-number {
+  color: rgba(255,255,255,0.7);
+  font-size: 15px;
+}
+.hero-map-container {
+  position: relative;
+  border-radius: 16px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+  overflow: hidden;
+}
+.carte-overlay-badge {
+  position: absolute; bottom: 16px; left: 16px;
+  background: rgba(26,37,47,0.9);
+  color: white; padding: 8px 16px;
+  border-radius: 20px; font-size: 13px;
+  display: flex; align-items: center; gap: 8px;
+  backdrop-filter: blur(10px);
+}
+
+/* ── STATS ── */
+.stats-section {
+  padding: 60px 0;
+  background: white;
+  box-shadow: 0 -4px 20px rgba(0,0,0,0.05);
+}
+.stat-card {
+  text-align: center; padding: 30px 20px;
+  border-radius: 12px; background: #F8F9FA;
+  transition: var(--transition);
+}
+.stat-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+}
+.stat-icone {
+  width: 56px; height: 56px; border-radius: 14px;
+  display: flex; align-items: center;
+  justify-content: center; font-size: 22px;
+  margin: 0 auto 16px;
+}
+.stat-icone.rouge { background: #FDEDEC; color: var(--rouge-urgence); }
+.stat-icone.bleu { background: #EBF5FB; color: var(--bleu-medical); }
+.stat-icone.vert { background: #EAFAF1; color: var(--vert-sante); }
+.stat-icone.orange { background: #FEF5E7; color: var(--orange-alerte); }
+.stat-valeur {
+  font-size: 36px; font-weight: 800;
+  color: var(--bleu-nuit);
+}
+.stat-label {
+  font-size: 13px; color: var(--gris-texte);
+  font-weight: 500; margin-top: 4px;
+}
+
+/* ── SECTIONS ── */
+.section-comment,
+.section-services {
+  padding: 80px 0;
+}
+.section-comment { background: #F8F9FA; }
+.section-services { background: white; }
+
+.section-badge {
+  display: inline-block;
+  background: #EBF5FB; color: var(--bleu-medical);
+  padding: 4px 14px; border-radius: 20px;
+  font-size: 12px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 1px;
+  margin-bottom: 12px;
+}
+.section-titre {
+  font-size: 32px; font-weight: 800;
+  color: var(--bleu-nuit); margin-bottom: 12px;
+}
+.section-sous-titre {
+  color: var(--gris-texte); font-size: 16px;
+  max-width: 500px; margin: 0 auto;
+}
+
+/* Étapes */
+.etape-card {
+  background: white; border-radius: 12px;
+  padding: 32px 24px; text-align: center;
+  box-shadow: 0 2px 15px rgba(0,0,0,0.06);
+  position: relative; transition: var(--transition);
+}
+.etape-card:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 12px 35px rgba(0,0,0,0.12);
+}
+.etape-numero {
+  position: absolute; top: -16px; left: 24px;
+  font-size: 48px; font-weight: 900;
+  color: rgba(0,0,0,0.05); line-height: 1;
+}
+.etape-icone {
+  width: 64px; height: 64px; border-radius: 16px;
+  display: flex; align-items: center;
+  justify-content: center; font-size: 26px;
+  margin: 0 auto 20px;
+}
+.etape-icone.rouge { background: #FDEDEC; color: var(--rouge-urgence); }
+.etape-icone.bleu { background: #EBF5FB; color: var(--bleu-medical); }
+.etape-icone.vert { background: #EAFAF1; color: var(--vert-sante); }
+.etape-card h4 {
+  font-size: 18px; font-weight: 700;
+  color: var(--bleu-nuit); margin-bottom: 12px;
+}
+.etape-card p {
+  color: var(--gris-texte); font-size: 14px;
+  line-height: 1.7; margin: 0;
+}
+
+/* Services */
+.service-card {
+  background: white; border-radius: 12px;
+  padding: 28px; border: 1px solid #F0F2F5;
+  transition: var(--transition);
+}
+.service-card:hover {
+  border-color: var(--bleu-medical);
+  transform: translateY(-4px);
+  box-shadow: 0 10px 30px rgba(41,128,185,0.1);
+}
+.service-icone {
+  width: 52px; height: 52px; border-radius: 12px;
+  display: flex; align-items: center;
+  justify-content: center; font-size: 22px;
+  margin-bottom: 16px;
+}
+.service-card h5 {
+  font-size: 16px; font-weight: 700;
+  color: var(--bleu-nuit); margin-bottom: 8px;
+}
+.service-card p {
+  color: var(--gris-texte); font-size: 14px;
+  line-height: 1.6; margin-bottom: 16px;
+}
+.service-lien {
+  color: var(--bleu-medical); font-weight: 600;
+  font-size: 14px; text-decoration: none;
+  transition: var(--transition);
+}
+.service-lien:hover { color: #1a6fa0; }
+
+/* CTA Urgence */
+.section-cta-urgence {
+  padding: 60px 0;
+  background: #F8F9FA;
+}
+.cta-urgence-card {
+  background: linear-gradient(135deg,
+    var(--rouge-urgence) 0%, #c0392b 100%);
+  border-radius: 16px; padding: 40px 48px;
+  box-shadow: 0 10px 40px rgba(231,76,60,0.3);
+}
+.btn-cta-urgence {
+  display: inline-flex; align-items: center;
+  background: white; color: var(--rouge-urgence);
+  padding: 14px 28px; border-radius: 8px;
+  font-weight: 700; font-size: 16px;
+  text-decoration: none; transition: var(--transition);
+}
+.btn-cta-urgence:hover {
+  background: var(--bleu-nuit); color: white;
+  transform: translateY(-2px);
+}

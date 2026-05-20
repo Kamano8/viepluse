@@ -1,0 +1,82 @@
+{% extends 'base_dashboard.html' %}
+{% block titre_page %}Modifier Utilisateur{% endblock %}
+
+{% block contenu_page %}
+<div class="row justify-content-center">
+  <div class="col-xl-8">
+    <form method="POST">
+      {% csrf_token %}
+      <div class="panel mb-4">
+        <div class="panel-header">
+          <h5>
+            <i class="fa fa-user me-2 text-primary"></i>
+            Modifier — {{ user_cible.get_full_name }}
+          </h5>
+        </div>
+        <div class="panel-body">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Prénom *</label>
+              <input type="text" name="first_name"
+                     class="form-control"
+                     value="{{ user_cible.first_name }}" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Nom *</label>
+              <input type="text" name="last_name"
+                     class="form-control"
+                     value="{{ user_cible.last_name }}" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Email *</label>
+              <input type="email" name="email"
+                     class="form-control"
+                     value="{{ user_cible.email }}" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Téléphone</label>
+              <input type="tel" name="telephone"
+                     class="form-control"
+                     value="{{ user_cible.telephone }}">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Rôle *</label>
+              <select name="role" class="form-select" required>
+                {% for code, label in roles %}
+                <option value="{{ code }}"
+                        {% if user_cible.role == code %}selected{% endif %}>
+                  {{ label }}
+                </option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">
+                Hôpital associé
+              </label>
+              <select name="hopital" class="form-select">
+                <option value="">Aucun hôpital</option>
+                {% for h in hopitaux %}
+                <option value="{{ h.id }}"
+                        {% if user_cible.hopital_id == h.id %}selected{% endif %}>
+                  {{ h.nom }} — {{ h.ville }}
+                </option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="d-flex gap-3 justify-content-end">
+        <a href="{% url 'admin_utilisateurs' %}"
+           class="btn btn-outline-secondary">
+          <i class="fa fa-arrow-left me-2"></i>Annuler
+        </a>
+        <button type="submit" class="btn btn-primary btn-lg px-5">
+          <i class="fa fa-save me-2"></i>Enregistrer
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

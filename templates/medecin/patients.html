@@ -1,0 +1,101 @@
+{% extends 'base_dashboard.html' %}
+{% block titre_page %}Mes Patients{% endblock %}
+
+{% block contenu_page %}
+
+<!-- Barre recherche + action -->
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <form method="GET" class="d-flex gap-2">
+    <input type="text" name="q" value="{{ recherche }}"
+           class="form-control" style="width:300px"
+           placeholder="Rechercher un patient...">
+    <button type="submit" class="btn btn-outline-primary">
+      <i class="fa fa-magnifying-glass"></i>
+    </button>
+  </form>
+  <a href="{% url 'medecin_nouvelle_consultation' %}"
+     class="btn btn-primary">
+    <i class="fa fa-plus me-2"></i>Nouvelle Consultation
+  </a>
+</div>
+
+<!-- Liste patients -->
+<div class="panel">
+  <div class="panel-body p-0">
+    <table class="tableau-viepluse">
+      <thead>
+        <tr>
+          <th>Patient</th>
+          <th>Âge / Sexe</th>
+          <th>Groupe sanguin</th>
+          <th>Téléphone</th>
+          <th>Dernière consultation</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for patient in patients %}
+        <tr>
+          <td>
+            <div class="patient-cell">
+              <div class="patient-avatar">{{ patient.initiales }}</div>
+              <div>
+                <div class="fw-semibold">{{ patient.nom_complet }}</div>
+                <small class="text-muted">{{ patient.ville }}</small>
+              </div>
+            </div>
+          </td>
+          <td>
+            {{ patient.age }} ans •
+            {{ patient.get_sexe_display }}
+          </td>
+          <td>
+            <span class="badge-groupe-sanguin">
+              {{ patient.groupe_sanguin }}
+            </span>
+          </td>
+          <td>{{ patient.telephone }}</td>
+          <td>
+            {% with c=patient.consultations.first %}
+              {% if c %}
+                {{ c.date|date:"d/m/Y" }}
+              {% else %}
+                <span class="text-muted">—</span>
+              {% endif %}
+            {% endwith %}
+          </td>
+          <td>
+            <div class="d-flex gap-1">
+              <a href="{% url 'medecin_dossier_patient' patient.id %}"
+                 class="btn-action voir" title="Voir dossier">
+                <i class="fa fa-eye"></i>
+              </a>
+              <a href="{% url 'medecin_nouvelle_consultation' %}?patient={{ patient.id }}"
+                 class="btn-action valider" title="Nouvelle consultation">
+                <i class="fa fa-stethoscope"></i>
+              </a>
+              <a href="{% url 'medecin_nouvelle_ordonnance' %}?patient={{ patient.id }}"
+                 class="btn-action modifier" title="Ordonnance">
+                <i class="fa fa-file-prescription"></i>
+              </a>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="6" class="text-center py-5 text-muted">
+            <i class="fa fa-users fa-3x mb-3 d-block"></i>
+            {% if recherche %}
+              Aucun patient trouvé pour "{{ recherche }}"
+            {% else %}
+              Aucun patient encore consulté
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% endblock %}

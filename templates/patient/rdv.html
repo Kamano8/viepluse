@@ -1,0 +1,91 @@
+{% extends 'base_dashboard.html' %}
+{% block titre_page %}Prendre Rendez-vous{% endblock %}
+
+{% block contenu_page %}
+<div class="row justify-content-center">
+  <div class="col-xl-7">
+    <div class="panel">
+      <div class="panel-header">
+        <h5>
+          <i class="fa fa-calendar-plus me-2 text-primary"></i>
+          Demande de rendez-vous
+        </h5>
+      </div>
+      <div class="panel-body">
+        <form method="POST">
+          {% csrf_token %}
+          <div class="row g-3">
+            <div class="col-12">
+              <label class="form-label fw-semibold">
+                Hôpital *
+              </label>
+              <select class="form-select" name="hopital" required>
+                <option value="">Choisir un hôpital...</option>
+              </select>
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-semibold">
+                Spécialité souhaitée
+              </label>
+              <select class="form-select" name="specialite">
+                <option>Médecine générale</option>
+                <option>Cardiologie</option>
+                <option>Pédiatrie</option>
+                <option>Gynécologie</option>
+                <option>Chirurgie</option>
+                <option>Neurologie</option>
+                <option>Ophtalmologie</option>
+                <option>Autre</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">
+                Date souhaitée *
+              </label>
+              <input type="date" class="form-control"
+                     name="date" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">
+                Heure préférée
+              </label>
+              <select class="form-select" name="heure">
+                <option>08:00</option>
+                <option>09:00</option>
+                <option>10:00</option>
+                <option>11:00</option>
+                <option>14:00</option>
+                <option>15:00</option>
+                <option>16:00</option>
+              </select>
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-semibold">
+                Motif de consultation *
+              </label>
+              <textarea class="form-control" name="motif"
+                        rows="3" required
+                        placeholder="Décrivez brièvement votre motif...">
+              </textarea>
+            </div>
+            <div class="col-12">
+              <button type="submit"
+                      class="btn btn-primary btn-lg w-100">
+                <i class="fa fa-calendar-check me-2"></i>
+                Demander ce rendez-vous
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Info -->
+    <div class="alert alert-info mt-3">
+      <i class="fa fa-circle-info me-2"></i>
+      Votre demande sera confirmée par l'hôpital sous 24h.
+      Vous recevrez une notification dès confirmation.
+    </div>
+  </div>
+</div>
+{% endblock %}

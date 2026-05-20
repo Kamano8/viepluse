@@ -1,0 +1,566 @@
+{% extends 'base_dashboard.html' %}
+{% load static %}
+{% block titre_page %}Banque de Sang{% endblock %}
+{% block sous_titre_page %}{{ hopital.nom }}{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+<style>
+.groupe-sanguin-card {
+  border-radius: 12px; padding: 20px;
+  text-align: center; cursor: pointer;
+  transition: all 0.2s; border: 2px solid transparent;
+  position: relative;
+}
+.groupe-sanguin-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+}
+.groupe-sanguin-card.ok {
+  background: #EAFAF1; border-color: #ABEBC6;
+}
+.groupe-sanguin-card.bas {
+  background: #FEF5E7; border-color: #FAD7A0;
+}
+.groupe-sanguin-card.critique {
+  background: #FDEDEC; border-color: #F1948A;
+  animation: pulse-border 2s infinite;
+}
+.groupe-sanguin-card.vide {
+  background: #F2F3F4; border-color: #BDC3C7;
+}
+@keyframes pulse-border {
+  0%,100% { border-color: #F1948A; }
+  50% { border-color: var(--rouge-urgence); }
+}
+.groupe-nom {
+  font-size: 28px; font-weight: 900;
+  color: var(--bleu-nuit);
+}
+.groupe-poches {
+  font-size: 36px; font-weight: 800;
+}
+.groupe-ok .groupe-poches { color: var(--vert-sante); }
+.groupe-bas .groupe-poches { color: var(--orange-alerte); }
+.groupe-critique .groupe-poches { color: var(--rouge-urgence); }
+.groupe-vide .groupe-poches { color: var(--gris-texte); }
+.badge-urgence-sang {
+  position: absolute; top: -8px; right: -8px;
+  background: var(--rouge-urgence);
+  color: white; width: 24px; height: 24px;
+  border-radius: 50%; display: flex;
+  align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 700;
+}
+</style>
+{% endblock %}
+
+{% block contenu_page %}
+
+<!-- Stats -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="kpi-card rouge" style="padding:14px">
+      <div class="kpi-icon text-danger" style="font-size:22px">
+        <i class="fa fa-droplet"></i>
+      </div>
+      <div>
+        <div class="kpi-valeur" style="font-size:22px">
+          {{ stats.total_poches }}
+        </div>
+        <div class="kpi-label">Poches disponibles</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="kpi-card orange" style="padding:14px">
+      <div class="kpi-icon text-warning" style="font-size:22px">
+        <i class="fa fa-triangle-exclamation"></i>
+      </div>
+      <div>
+        <div class="kpi-valeur" style="font-size:22px">
+          {{ stats.groupes_critiques }}
+        </div>
+        <div class="kpi-label">Groupes critiques</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="kpi-card bleu" style="padding:14px">
+      <div class="kpi-icon text-primary" style="font-size:22px">
+        <i class="fa fa-users"></i>
+      </div>
+      <div>
+        <div class="kpi-valeur" style="font-size:22px">
+          {{ stats.total_donneurs }}
+        </div>
+        <div class="kpi-label">Donneurs inscrits</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="kpi-card vert" style="padding:14px">
+      <div class="kpi-icon text-success" style="font-size:22px">
+        <i class="fa fa-heart"></i>
+      </div>
+      <div>
+        <div class="kpi-valeur" style="font-size:22px">
+          {{ stats.dons_mois }}
+        </div>
+        <div class="kpi-label">Dons enregistrés</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Alertes urgences réseau -->
+{% if demandes_urgentes %}
+<div class="alert alert-danger mb-4">
+  <i class="fa fa-siren-on me-2"></i>
+  <strong>{{ demandes_urgentes.count }} demande(s) urgente(s)</strong>
+  dans le réseau ViePlus :
+  {% for d in demandes_urgentes %}
+    <span class="badge bg-danger ms-1">
+      {{ d.groupe_sanguin }} — {{ d.hopital.nom }}
+    </span>
+  {% endfor %}
+</div>
+{% endif %}
+
+<!-- Grille groupes sanguins -->
+<div class="panel mb-4">
+  <div class="panel-header">
+    <h5>
+      <i class="fa fa-droplet me-2 text-danger"></i>
+      Stocks par groupe sanguin
+    </h5>
+    <div class="d-flex gap-2">
+      <button class="btn btn-danger btn-sm"
+              onclick="ouvrirUrgence()">
+        <i class="fa fa-siren-on me-1"></i>
+        Urgence sang
+      </button>
+      <button class="btn btn-success btn-sm"
+              onclick="ouvrirDon()">
+        <i class="fa fa-heart me-1"></i>
+        Enregistrer don
+      </button>
+    </div>
+  </div>
+  <div class="panel-body">
+    <div class="row g-3">
+      {% for stock in stocks %}
+      <div class="col-6 col-md-3">
+        <div class="groupe-sanguin-card groupe-{{ stock.statut }}"
+             onclick="ouvrirModifierSang('{{ stock.groupe_sanguin }}', {{ stock.quantite_poches }})">
+
+          {% if stock.est_critique %}
+          <div class="badge-urgence-sang">!</div>
+          {% endif %}
+
+          <div class="groupe-nom">{{ stock.groupe_sanguin }}</div>
+          <div class="groupe-poches groupe-{{ stock.statut }}">
+            {{ stock.quantite_poches }}
+          </div>
+          <div class="text-muted small">poches</div>
+
+          <!-- Barre niveau -->
+          <div style="height:4px;background:rgba(0,0,0,0.1);
+               border-radius:2px;margin-top:8px;overflow:hidden">
+            {% if stock.seuil_critique > 0 %}
+            <div style="height:100%;border-radius:2px;
+                 width:{% widthratio stock.quantite_poches stock.seuil_critique 50 %}%;
+                 max-width:100%;
+                 background:{% if stock.statut == 'ok' %}var(--vert-sante){% elif stock.statut == 'bas' %}var(--orange-alerte){% else %}var(--rouge-urgence){% endif %}">
+            </div>
+            {% endif %}
+          </div>
+
+          <div style="font-size:10px;margin-top:4px;
+               color:{% if stock.est_critique %}var(--rouge-urgence){% else %}var(--gris-texte){% endif %}">
+            Seuil : {{ stock.seuil_critique }}
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+
+  <!-- Derniers dons -->
+  <div class="col-xl-6">
+    <div class="panel">
+      <div class="panel-header">
+        <h5>
+          <i class="fa fa-heart me-2 text-danger"></i>
+          Derniers dons enregistrés
+        </h5>
+      </div>
+      <div class="panel-body p-0">
+        <table class="tableau-viepluse">
+          <thead>
+            <tr>
+              <th>Donneur</th>
+              <th>Groupe</th>
+              <th>Volume</th>
+              <th>Date</th>
+              <th>Statut</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for don in dons_recents %}
+            <tr>
+              <td>
+                <div class="fw-semibold small">
+                  {{ don.donneur.nom }}
+                </div>
+                <small class="text-muted">
+                  {{ don.donneur.telephone }}
+                </small>
+              </td>
+              <td>
+                <span class="badge bg-danger">
+                  {{ don.groupe_sanguin }}
+                </span>
+              </td>
+              <td>{{ don.volume_ml }} ml</td>
+              <td>{{ don.date_don|date:"d/m/Y" }}</td>
+              <td>
+                {% if don.statut == 'VALIDE' %}
+                  <span class="badge-statut actif">Valide</span>
+                {% elif don.statut == 'EN_ATTENTE' %}
+                  <span class="badge-statut attente">
+                    En analyse
+                  </span>
+                {% else %}
+                  <span class="badge-statut suspendu">Refusé</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% empty %}
+            <tr>
+              <td colspan="5" class="text-center py-4 text-muted">
+                Aucun don enregistré
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Donneurs inscrits -->
+  <div class="col-xl-6">
+    <div class="panel">
+      <div class="panel-header">
+        <h5>
+          <i class="fa fa-users me-2 text-primary"></i>
+          Donneurs inscrits
+        </h5>
+      </div>
+      <div class="panel-body p-0">
+        {% for donneur in donneurs %}
+        <div class="d-flex align-items-center gap-3 px-4 py-3 border-bottom">
+          <div class="patient-avatar"
+               style="background:var(--rouge-urgence)">
+            {{ donneur.nom|first|upper }}
+          </div>
+          <div class="flex-grow-1">
+            <div class="fw-semibold small">{{ donneur.nom }}</div>
+            <small class="text-muted">{{ donneur.telephone }}</small>
+          </div>
+          <span class="badge bg-danger">
+            {{ donneur.groupe_sanguin }}
+          </span>
+          {% if donneur.eligible %}
+            <span class="badge-statut actif">Éligible</span>
+          {% else %}
+            <span class="badge-statut attente">Non éligible</span>
+          {% endif %}
+        </div>
+        {% empty %}
+        <div class="text-center py-4 text-muted">
+          Aucun donneur inscrit
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Modal modifier stock sang -->
+<div class="modal fade" id="modalSang" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header bg-danger text-white">
+        <h5 class="modal-title fw-bold">
+          <i class="fa fa-droplet me-2"></i>
+          Modifier stock — Groupe
+          <span id="modal-groupe"></span>
+        </h5>
+        <button type="button" class="btn-close btn-close-white"
+                data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="text-center mb-4">
+          <div class="text-muted small">Poches actuelles</div>
+          <div class="fw-bold fs-1 text-danger"
+               id="sang-actuel">0</div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Action</label>
+          <div class="d-flex gap-2">
+            <button type="button"
+                    class="btn btn-outline-success flex-fill"
+                    onclick="setSangAction('ajouter')">
+              <i class="fa fa-plus me-1"></i>Ajouter
+            </button>
+            <button type="button"
+                    class="btn btn-outline-danger flex-fill"
+                    onclick="setSangAction('retirer')">
+              <i class="fa fa-minus me-1"></i>Retirer
+            </button>
+            <button type="button"
+                    class="btn btn-outline-warning flex-fill"
+                    onclick="setSangAction('ajuster')">
+              <i class="fa fa-sliders me-1"></i>Ajuster
+            </button>
+          </div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">
+            Nombre de poches
+          </label>
+          <input type="number" id="sang-quantite"
+                 class="form-control form-control-lg text-center"
+                 min="0" value="0">
+        </div>
+        <input type="hidden" id="sang-groupe-hidden">
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary"
+                data-bs-dismiss="modal">Annuler</button>
+        <button type="button" class="btn btn-danger fw-bold"
+                onclick="sauvegarderSang()">
+          <i class="fa fa-save me-2"></i>Enregistrer
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal urgence sang -->
+<div class="modal fade" id="modalUrgence" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header bg-danger text-white">
+        <h5 class="modal-title fw-bold">
+          <i class="fa fa-siren-on me-2"></i>
+          🚨 Alerte Urgence Sang
+        </h5>
+        <button type="button" class="btn-close btn-close-white"
+                data-bs-dismiss="modal"></button>
+      </div>
+      <form method="POST" action="{% url 'sang_urgence' %}">
+        {% csrf_token %}
+        <div class="modal-body">
+          <div class="alert alert-danger">
+            <i class="fa fa-triangle-exclamation me-2"></i>
+            Cette alerte sera envoyée à tous les hôpitaux
+            du réseau ViePlus !
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">
+              Groupe sanguin requis *
+            </label>
+            <select name="groupe_sanguin" class="form-select"
+                    required>
+              {% for groupe in groupes_sanguins %}
+              <option value="{{ groupe }}">{{ groupe }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">
+              Nombre de poches requises
+            </label>
+            <input type="number" name="quantite"
+                   class="form-control" min="1" value="2">
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">
+              Motif de l'urgence *
+            </label>
+            <textarea name="motif" class="form-control"
+                      rows="2" required
+                      placeholder="Ex: Patient en salle d'opération, transfusion urgente...">
+            </textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary"
+                  data-bs-dismiss="modal">Annuler</button>
+          <button type="submit" class="btn btn-danger fw-bold px-4">
+            <i class="fa fa-siren-on me-2"></i>
+            Lancer l'alerte
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Modal enregistrer don -->
+<div class="modal fade" id="modalDon" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header bg-success text-white">
+        <h5 class="modal-title fw-bold">
+          <i class="fa fa-heart me-2"></i>
+          Enregistrer un don de sang
+        </h5>
+        <button type="button" class="btn-close btn-close-white"
+                data-bs-dismiss="modal"></button>
+      </div>
+      <form method="POST" action="{% url 'sang_enregistrer_don' %}">
+        {% csrf_token %}
+        <div class="modal-body">
+
+          <!-- Donneur existant ou nouveau -->
+          <div class="mb-3">
+            <label class="form-label fw-semibold">
+              Donneur existant
+            </label>
+            <select name="donneur_id" class="form-select"
+                    id="select-donneur-existant"
+                    onchange="toggleNouveauDonneur(this.value)">
+              <option value="">Nouveau donneur</option>
+              {% for d in donneurs %}
+              <option value="{{ d.id }}">
+                {{ d.nom }} — {{ d.groupe_sanguin }}
+              </option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <!-- Nouveau donneur -->
+          <div id="champs-nouveau-donneur">
+            <div class="mb-3">
+              <label class="form-label fw-semibold">Nom *</label>
+              <input type="text" name="nom_donneur"
+                     class="form-control"
+                     placeholder="Nom du donneur">
+            </div>
+            <div class="mb-3">
+              <label class="form-label fw-semibold">Téléphone</label>
+              <input type="tel" name="tel_donneur"
+                     class="form-control"
+                     placeholder="+224 6XX XX XX XX">
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">
+              Groupe sanguin *
+            </label>
+            <select name="groupe_sanguin" class="form-select" required>
+              {% for groupe in groupes_sanguins %}
+              <option value="{{ groupe }}">{{ groupe }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">
+              Volume collecté (ml)
+            </label>
+            <input type="number" name="volume"
+                   class="form-control" value="450" min="100">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary"
+                  data-bs-dismiss="modal">Annuler</button>
+          <button type="submit" class="btn btn-success fw-bold">
+            <i class="fa fa-heart me-2"></i>
+            Enregistrer le don
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let actionSang = 'ajouter';
+let modalSang, modalUrgence, modalDon;
+
+document.addEventListener('DOMContentLoaded', () => {
+  modalSang = new bootstrap.Modal(
+    document.getElementById('modalSang')
+  );
+  modalUrgence = new bootstrap.Modal(
+    document.getElementById('modalUrgence')
+  );
+  modalDon = new bootstrap.Modal(
+    document.getElementById('modalDon')
+  );
+});
+
+function ouvrirModifierSang(groupe, quantite) {
+  document.getElementById('modal-groupe').textContent = groupe;
+  document.getElementById('sang-actuel').textContent = quantite;
+  document.getElementById('sang-groupe-hidden').value = groupe;
+  document.getElementById('sang-quantite').value = 0;
+  setSangAction('ajouter');
+  modalSang.show();
+}
+
+function setSangAction(action) {
+  actionSang = action;
+}
+
+async function sauvegarderSang() {
+  const groupe = document.getElementById('sang-groupe-hidden').value;
+  const quantite = parseInt(
+    document.getElementById('sang-quantite').value
+  );
+
+  const resp = await fetch('{% url "sang_modifier_stock" %}', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-CSRFToken': getCsrf()
+    },
+    body: JSON.stringify({
+      groupe: groupe,
+      action: actionSang,
+      quantite: quantite
+    })
+  });
+
+  const data = await resp.json();
+  if (data.success) {
+    showToast(data.message, 'success');
+    modalSang.hide();
+    setTimeout(() => location.reload(), 1500);
+  } else {
+    showToast(data.message || 'Erreur', 'error');
+  }
+}
+
+function ouvrirUrgence() { modalUrgence.show(); }
+function ouvrirDon() { modalDon.show(); }
+
+function toggleNouveauDonneur(val) {
+  const div = document.getElementById('champs-nouveau-donneur');
+  div.style.display = val ? 'none' : 'block';
+}
+</script>
+{% endblock %}

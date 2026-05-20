@@ -1,0 +1,270 @@
+{% extends 'base_dashboard.html' %}
+{% load static %}
+{% block titre_page %}Urgences{% endblock %}
+{% block sous_titre_page %}{{ hopital.nom }}{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+{% endblock %}
+
+{% block contenu_page %}
+
+<!-- Stats jour -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="kpi-card bleu" style="padding:14px">
+      <div class="kpi-icon text-primary" style="font-size:22px">
+        <i class="fa fa-phone"></i>
+      </div>
+      <div>
+        <div class="kpi-valeur" style="font-size:22px">
+          {{ stats.total_jour }}
+        </div>
+        <div class="kpi-label">Urgences aujourd'hui</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="kpi-card rouge" style="padding:14px">
+      <div class="kpi-icon text-danger" style="font-size:22px">
+        <i class="fa fa-circle-exclamation"></i>
+      </div>
+      <div>
+        <div class="kpi-valeur" style="font-size:22px">
+          {{ stats.p1 }}
+        </div>
+        <div class="kpi-label">P1 Critiques</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="kpi-card orange" style="padding:14px">
+      <div class="kpi-icon text-warning" style="font-size:22px">
+        <i class="fa fa-triangle-exclamation"></i>
+      </div>
+      <div>
+        <div class="kpi-valeur" style="font-size:22px">
+          {{ stats.p2 }}
+        </div>
+        <div class="kpi-label">P2 Urgents</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="kpi-card vert" style="padding:14px">
+      <div class="kpi-icon text-success" style="font-size:22px">
+        <i class="fa fa-check-circle"></i>
+      </div>
+      <div>
+        <div class="kpi-valeur" style="font-size:22px">
+          {{ stats.termines }}
+        </div>
+        <div class="kpi-label">Terminées</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Graphique + Filtres -->
+<div class="row g-3 mb-4">
+
+  <div class="col-xl-8">
+    <div class="panel">
+      <div class="panel-header">
+        <h5>
+          <i class="fa fa-chart-bar me-2 text-danger"></i>
+          Urgences — 7 derniers jours
+        </h5>
+      </div>
+      <div class="panel-body">
+        <canvas id="graphiqueUrgences" height="200"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-xl-4">
+    <div class="panel h-100">
+      <div class="panel-header">
+        <h5>
+          <i class="fa fa-filter me-2"></i>Filtres
+        </h5>
+      </div>
+      <div class="panel-body">
+        <form method="GET">
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">
+              Niveau triage
+            </label>
+            <select name="niveau" class="form-select"
+                    onchange="this.form.submit()">
+              <option value="">Tous les niveaux</option>
+              <option value="P1"
+                {% if filtres.niveau == 'P1' %}selected{% endif %}>
+                🔴 P1 — Critique
+              </option>
+              <option value="P2"
+                {% if filtres.niveau == 'P2' %}selected{% endif %}>
+                🟠 P2 — Urgent
+              </option>
+              <option value="P3"
+                {% if filtres.niveau == 'P3' %}selected{% endif %}>
+                🟡 P3 — Non urgent
+              </option>
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">Statut</label>
+            <select name="statut" class="form-select"
+                    onchange="this.form.submit()">
+              <option value="">Tous</option>
+              <option value="RECU"
+                {% if filtres.statut == 'RECU' %}selected{% endif %}>
+                En attente
+              </option>
+              <option value="DISPATCHE"
+                {% if filtres.statut == 'DISPATCHE' %}selected{% endif %}>
+                Dispatché
+              </option>
+              <option value="EN_COURS"
+                {% if filtres.statut == 'EN_COURS' %}selected{% endif %}>
+                En cours
+              </option>
+              <option value="TERMINE"
+                {% if filtres.statut == 'TERMINE' %}selected{% endif %}>
+                Terminé
+              </option>
+            </select>
+          </div>
+          {% if filtres.niveau or filtres.statut %}
+          <a href="{% url 'hopital_urgences' %}"
+             class="btn btn-outline-secondary btn-sm w-100">
+            <i class="fa fa-xmark me-1"></i>Réinitialiser
+          </a>
+          {% endif %}
+        </form>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Tableau urgences -->
+<div class="panel">
+  <div class="panel-header">
+    <h5>
+      <i class="fa fa-list me-2"></i>
+      Liste des urgences ({{ urgences|length }})
+    </h5>
+  </div>
+  <div class="panel-body p-0">
+    <table class="tableau-viepluse">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Niveau</th>
+          <th>Type</th>
+          <th>Appelant</th>
+          <th>Localisation</th>
+          <th>Ambulance</th>
+          <th>Heure</th>
+          <th>Statut</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in urgences %}
+        <tr>
+          <td><code>#{{ u.id }}</code></td>
+          <td>
+            {% if u.niveau_triage == 'P1' %}
+              <span class="badge-{{ u.niveau_triage|lower }}">
+                <i class="fa fa-circle-exclamation me-1"></i>{{ u.niveau_triage }}
+              </span>
+            {% elif u.niveau_triage == 'P2' %}
+              <span class="badge-{{ u.niveau_triage|lower }}">
+                <i class="fa fa-triangle-exclamation me-1"></i>{{ u.niveau_triage }}
+              </span>
+            {% elif u.niveau_triage == 'P3' %}
+              <span class="badge-{{ u.niveau_triage|lower }}">
+                <i class="fa fa-info-circle me-1"></i>{{ u.niveau_triage }}
+              </span>
+            {% else %}
+              <span class="badge-{{ u.niveau_triage|lower }}">
+                {{ u.niveau_triage }}
+              </span>
+            {% endif %}
+          </td>
+          <td>{{ u.get_type_urgence_display }}</td>
+          <td>
+            <div class="small">
+              {{ u.appelant_nom|default:"Inconnu" }}
+            </div>
+            <small class="text-muted">{{ u.telephone }}</small>
+          </td>
+          <td>{{ u.localisation_texte|truncatechars:30 }}</td>
+          <td>
+            {% if u.ambulance_assignee %}
+              <span class="badge bg-primary"
+                    style="font-size:11px">
+                {{ u.ambulance_assignee.immatriculation }}
+              </span>
+            {% else %}
+              <span class="text-muted">—</span>
+            {% endif %}
+          </td>
+          <td>{{ u.date_appel|date:"d/m H:i" }}</td>
+          <td>
+            {% if u.statut == 'RECU' %}
+              <span class="badge-statut suspendu">En attente</span>
+            {% elif u.statut == 'DISPATCHE' %}
+              <span class="badge-statut attente">Dispatché</span>
+            {% elif u.statut == 'EN_COURS' %}
+              <span class="badge-statut actif">En cours</span>
+            {% else %}
+              <span class="badge bg-secondary"
+                    style="padding:4px 10px;border-radius:20px;
+                           font-size:11px;color:white">
+                Terminé
+              </span>
+            {% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="8" class="text-center py-5 text-muted">
+            <i class="fa fa-check-circle text-success fa-3x mb-3 d-block"></i>
+            Aucune urgence trouvée
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const ctx = document.getElementById('graphiqueUrgences').getContext('2d');
+new Chart(ctx, {
+  type: 'bar',
+  data: {
+    labels: {{ labels_7j|safe }},
+    datasets: [{
+      label: 'Urgences',
+      data: {{ data_7j|safe }},
+      backgroundColor: 'rgba(231,76,60,0.7)',
+      borderRadius: 6,
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { display: false } },
+    scales: {
+      y: { beginAtZero: true },
+      x: { grid: { display: false } }
+    }
+  }
+});
+</script>
+{% endblock %}

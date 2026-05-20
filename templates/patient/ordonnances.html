@@ -1,0 +1,70 @@
+{% extends 'base_dashboard.html' %}
+{% block titre_page %}Mes Ordonnances{% endblock %}
+
+{% block contenu_page %}
+
+{% if not patient %}
+<div class="alert alert-warning">
+  <i class="fa fa-triangle-exclamation me-2"></i>
+  Vous n'avez pas encore de dossier médical.
+</div>
+{% else %}
+
+<div class="panel">
+  <div class="panel-header">
+    <h5>
+      <i class="fa fa-file-prescription me-2 text-success"></i>
+      Mes ordonnances
+    </h5>
+  </div>
+  <div class="panel-body p-0">
+    {% if ordonnances %}
+      <table class="tableau-viepluse">
+        <thead>
+          <tr>
+            <th>Numéro</th>
+            <th>Médecin</th>
+            <th>Médicaments</th>
+            <th>Émise le</th>
+            <th>Expire le</th>
+            <th>Statut</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for o in ordonnances %}
+          <tr>
+            <td><code>{{ o.numero }}</code></td>
+            <td>Dr. {{ o.medecin.get_full_name }}</td>
+            <td>{{ o.medicaments|truncatechars:40 }}</td>
+            <td>{{ o.date_emission|date:"d/m/Y" }}</td>
+            <td>
+              <span class="{% if o.est_expiree %}text-danger{% endif %}">
+                {{ o.date_expiration|date:"d/m/Y" }}
+              </span>
+            </td>
+            <td>
+              {% if o.est_expiree %}
+                <span class="badge-statut suspendu">Expirée</span>
+              {% elif o.statut == 'ACTIVE' %}
+                <span class="badge-statut actif">Active</span>
+              {% else %}
+                <span class="badge-statut attente">
+                  {{ o.get_statut_display }}
+                </span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <div class="text-center py-5 text-muted">
+        <i class="fa fa-file-prescription fa-3x mb-3 d-block"></i>
+        Aucune ordonnance
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+{% endif %}
+{% endblock %}

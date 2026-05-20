@@ -1,0 +1,153 @@
+{% extends 'base_dashboard.html' %}
+{% block titre_page %}Configuration Système{% endblock %}
+
+{% block contenu_page %}
+
+{% if messages %}
+  {% for message in messages %}
+    <div class="alert alert-{{ message.tags }} alert-dismissible fade show mb-4">
+      {{ message }}
+      <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+  {% endfor %}
+{% endif %}
+
+{% if configs_groupees %}
+  {% for categorie, configs in configs_groupees.items %}
+  <div class="panel mb-4">
+    <div class="panel-header">
+      <h5>
+        <i class="fa fa-gear me-2 text-primary"></i>
+        {{ categorie }}
+      </h5>
+    </div>
+    <div class="panel-body p-0">
+      <table class="tableau-viepluse">
+        <thead>
+          <tr>
+            <th width="30%">Paramètre</th>
+            <th>Valeur</th>
+            <th>Description</th>
+            <th width="120px">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for config in configs %}
+          <tr>
+            <td><code>{{ config.cle }}</code></td>
+            <td>
+              {% if config.est_secret %}
+                <span class="text-muted">••••••••</span>
+              {% else %}
+                {{ config.valeur }}
+              {% endif %}
+            </td>
+            <td class="text-muted small">{{ config.description }}</td>
+            <td>
+              <button class="btn btn-sm btn-outline-primary"
+                      onclick="modifierConfig('{{ config.cle }}', '{{ config.valeur }}')">
+                <i class="fa fa-pen me-1"></i>Modifier
+              </button>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endfor %}
+
+{% else %}
+  <div class="panel">
+    <div class="panel-body text-center py-5">
+      <i class="fa fa-gear fa-3x text-muted mb-3 d-block"></i>
+      <h5>Aucune configuration</h5>
+      <p class="text-muted">
+        Les configurations seront ajoutées automatiquement.
+      </p>
+      <button class="btn btn-primary"
+              onclick="modifierConfig('NOM_PLATEFORME', 'ViePlus')">
+        <i class="fa fa-plus me-2"></i>
+        Ajouter une configuration
+      </button>
+    </div>
+  </div>
+{% endif %}
+
+<!-- Modal modification -->
+<div class="modal fade" id="modalConfig" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold">
+          <i class="fa fa-gear me-2"></i>
+          Modifier la configuration
+        </h5>
+        <button type="button" class="btn-close"
+                data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Clé</label>
+          <input type="text" id="config-cle"
+                 class="form-control" readonly>
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Valeur</label>
+          <textarea id="config-valeur"
+                    class="form-control" rows="3"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary"
+                data-bs-dismiss="modal">Annuler</button>
+        <button type="button" class="btn btn-primary"
+                onclick="sauvegarderConfig()">
+          <i class="fa fa-save me-2"></i>Sauvegarder
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let modalConfig;
+
+document.addEventListener('DOMContentLoaded', () => {
+  modalConfig = new bootstrap.Modal(
+    document.getElementById('modalConfig')
+  );
+});
+
+function modifierConfig(cle, valeur) {
+  document.getElementById('config-cle').value = cle;
+  document.getElementById('config-valeur').value = valeur;
+  modalConfig.show();
+}
+
+async function sauvegarderConfig() {
+  const cle = document.getElementById('config-cle').value;
+  const valeur = document.getElementById('config-valeur').value;
+
+  const formData = new FormData();
+  formData.append('cle', cle);
+  formData.append('valeur', valeur);
+  formData.append('csrfmiddlewaretoken', getCsrf());
+
+  const resp = await fetch('{% url "admin_config" %}', {
+    method: 'POST',
+    body: formData
+  });
+  const data = await resp.json();
+
+  if (data.success) {
+    showToast('Configuration sauvegardée !', 'success');
+    modalConfig.hide();
+    setTimeout(() => location.reload(), 1000);
+  }
+}
+</script>
+{% endblock %}

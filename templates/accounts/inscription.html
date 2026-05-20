@@ -1,0 +1,208 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block titre %}Inscription Patient — ViePlus{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/auth.css' %}">
+{% endblock %}
+
+{% block contenu %}
+<div class="auth-wrapper">
+
+  <!-- Gauche -->
+  <div class="auth-left">
+    <div class="auth-left-content">
+      <div class="mb-4">
+        <i class="fa fa-heart-pulse fa-3x text-danger"></i>
+      </div>
+      <h2 class="text-white fw-bold">Rejoignez ViePlus</h2>
+      <p class="text-white-50 mt-2">
+        Créez votre dossier médical numérique et accédez
+        aux soins partout en Afrique.
+      </p>
+      <hr class="border-white-50 my-4">
+
+      <!-- Ce que le patient obtient -->
+      <div class="d-flex flex-column gap-3">
+        <div class="d-flex gap-3 align-items-center">
+          <div style="width:36px;height:36px;background:rgba(255,255,255,0.1);
+               border-radius:8px;display:flex;align-items:center;
+               justify-content:center;flex-shrink:0">
+            <i class="fa fa-folder-open text-white"></i>
+          </div>
+          <span class="text-white-50 small">
+            Dossier médical numérique sécurisé
+          </span>
+        </div>
+        <div class="d-flex gap-3 align-items-center">
+          <div style="width:36px;height:36px;background:rgba(255,255,255,0.1);
+               border-radius:8px;display:flex;align-items:center;
+               justify-content:center;flex-shrink:0">
+            <i class="fa fa-calendar text-white"></i>
+          </div>
+          <span class="text-white-50 small">
+            Prise de RDV en ligne
+          </span>
+        </div>
+        <div class="d-flex gap-3 align-items-center">
+          <div style="width:36px;height:36px;background:rgba(255,255,255,0.1);
+               border-radius:8px;display:flex;align-items:center;
+               justify-content:center;flex-shrink:0">
+            <i class="fa fa-video text-white"></i>
+          </div>
+          <span class="text-white-50 small">
+            Téléconsultation depuis chez vous
+          </span>
+        </div>
+        <div class="d-flex gap-3 align-items-center">
+          <div style="width:36px;height:36px;background:rgba(255,255,255,0.1);
+               border-radius:8px;display:flex;align-items:center;
+               justify-content:center;flex-shrink:0">
+            <i class="fa fa-file-prescription text-white"></i>
+          </div>
+          <span class="text-white-50 small">
+            Ordonnances électroniques
+          </span>
+        </div>
+      </div>
+
+      <!-- Badge patient -->
+      <div class="mt-4 p-3"
+           style="background:rgba(39,174,96,0.2);border-radius:10px;
+                  border:1px solid rgba(39,174,96,0.3)">
+        <div class="d-flex align-items-center gap-2">
+          <i class="fa fa-shield-check text-success"></i>
+          <span class="text-white small fw-semibold">
+            Compte Patient Gratuit
+          </span>
+        </div>
+        <p class="text-white-50 small mb-0 mt-1">
+          Votre inscription vous donne accès à tous
+          les services patients de ViePlus.
+        </p>
+      </div>
+
+      <div class="mt-4">
+        <a href="{% url 'accueil' %}" class="text-white-50 small">
+          <i class="fa fa-arrow-left me-1"></i>
+          Retour au site public
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Droite — Formulaire -->
+  <div class="auth-right">
+    <div class="auth-form-container" style="max-width:480px">
+
+      <div class="text-center mb-4">
+        <div style="width:56px;height:56px;background:#EAFAF1;
+             border-radius:14px;display:flex;align-items:center;
+             justify-content:center;margin:0 auto 12px;font-size:24px;
+             color:var(--vert-sante)">
+          <i class="fa fa-user-plus"></i>
+        </div>
+        <h3 class="fw-bold mb-1">Créer mon compte</h3>
+        <p class="text-muted small mb-0">
+          Inscription gratuite — Accès immédiat
+        </p>
+      </div>
+
+      {% if messages %}
+        {% for message in messages %}
+          <div class="alert alert-{{ message.tags }} alert-dismissible fade show">
+            {{ message }}
+            <button type="button" class="btn-close"
+                    data-bs-dismiss="alert"></button>
+          </div>
+        {% endfor %}
+      {% endif %}
+
+      <form method="POST">
+        {% csrf_token %}
+        <div class="row g-3">
+
+          <div class="col-6">
+            <label class="form-label fw-semibold small">Prénom *</label>
+            {{ form.first_name }}
+          </div>
+          <div class="col-6">
+            <label class="form-label fw-semibold small">Nom *</label>
+            {{ form.last_name }}
+          </div>
+
+          <div class="col-12">
+            <label class="form-label fw-semibold small">
+              Nom d'utilisateur *
+            </label>
+            {{ form.username }}
+          </div>
+
+          <div class="col-12">
+            <label class="form-label fw-semibold small">Email *</label>
+            {{ form.email }}
+          </div>
+
+          <div class="col-12">
+            <label class="form-label fw-semibold small">Téléphone</label>
+            {{ form.telephone }}
+          </div>
+
+          <div class="col-6">
+            <label class="form-label fw-semibold small">
+              Mot de passe *
+            </label>
+            {{ form.password1 }}
+          </div>
+          <div class="col-6">
+            <label class="form-label fw-semibold small">
+              Confirmer *
+            </label>
+            {{ form.password2 }}
+          </div>
+
+          <!-- Badge rôle automatique -->
+          <div class="col-12">
+            <div class="d-flex align-items-center gap-2 p-3"
+                 style="background:#EAFAF1;border-radius:8px;
+                        border:1px solid #ABEBC6">
+              <i class="fa fa-circle-check text-success"></i>
+              <span class="small text-success fw-semibold">
+                Vous serez enregistré comme Patient
+              </span>
+            </div>
+          </div>
+
+          <div class="col-12">
+            <button type="submit"
+                    class="btn btn-success w-100 btn-lg fw-bold">
+              <i class="fa fa-user-plus me-2"></i>
+              Créer mon compte gratuitement
+            </button>
+          </div>
+
+        </div>
+      </form>
+
+      <hr class="my-3">
+      <div class="text-center">
+        <p class="text-muted small mb-0">
+          Déjà un compte ?
+          <a href="{% url 'connexion' %}" class="text-primary fw-semibold">
+            Se connecter
+          </a>
+        </p>
+      </div>
+
+      <!-- Urgence -->
+      <div class="urgence-sans-connexion mt-3">
+        <a href="{% url 'urgence_publique' %}">
+          <i class="fa fa-phone-volume me-2"></i>
+          Urgence sans compte — 115
+        </a>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+{% endblock %}

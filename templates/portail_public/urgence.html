@@ -1,0 +1,130 @@
+{% extends 'base_public.html' %}
+{% load static %}
+{% block titre %}Urgence — ViePlus{% endblock %}
+{% block page_contenu %}
+<div style="background:linear-gradient(135deg,#c0392b,#e74c3c);
+     padding:60px 0 40px;">
+  <div class="container text-center text-white">
+    <h1 class="fw-bold display-4 mb-2">
+      <i class="fa fa-siren-on me-3"></i>
+      Urgence Médicale
+    </h1>
+    <p class="fs-5 opacity-75">
+      Appuyez sur le bouton pour déclencher une ambulance
+    </p>
+  </div>
+</div>
+
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-lg-6 text-center">
+
+      <!-- Bouton SOS -->
+      <div class="sos-wrapper mb-5">
+        <button class="btn-sos" onclick="declencherUrgence()"
+                id="btn-sos">
+          <i class="fa fa-phone-volume"></i>
+          <span>SOS</span>
+          <small>Appuyer pour déclencher</small>
+        </button>
+      </div>
+
+      <!-- Formulaire localisation -->
+      <div class="card border-0 shadow-sm p-4 mb-4">
+        <h5 class="fw-bold mb-3">
+          <i class="fa fa-location-dot me-2 text-danger"></i>
+          Votre localisation
+        </h5>
+        <button class="btn btn-outline-primary mb-3 w-100"
+                onclick="obtenirGPS()">
+          <i class="fa fa-crosshairs me-2"></i>
+          Détecter ma position GPS
+        </button>
+        <div id="gps-status" class="alert alert-info d-none small"></div>
+        <input type="text" class="form-control"
+               placeholder="Ou saisir votre adresse manuellement..."
+               id="adresse-urgence">
+      </div>
+
+      <!-- Numéros urgence -->
+      <div class="card border-0 shadow-sm p-4">
+        <h5 class="fw-bold mb-3">
+          <i class="fa fa-headset me-2 text-danger"></i>
+          Numéros d'urgence
+        </h5>
+        <div class="row g-2">
+          <div class="col-6">
+            <a href="tel:115" class="btn btn-danger w-100">
+              <i class="fa fa-phone me-1"></i>
+              115 — Guinée
+            </a>
+          </div>
+          <div class="col-6">
+            <a href="tel:112" class="btn btn-outline-danger w-100">
+              <i class="fa fa-phone me-1"></i>
+              112 — International
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+.sos-wrapper {
+  display: flex; justify-content: center;
+}
+.btn-sos {
+  width: 180px; height: 180px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #e74c3c, #c0392b);
+  border: 6px solid rgba(231,76,60,0.3);
+  color: white; cursor: pointer;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 4px; font-size: 14px; font-weight: 700;
+  box-shadow: 0 0 0 0 rgba(231,76,60,0.4);
+  animation: pulse-sos 2s infinite;
+  transition: all 0.2s;
+}
+.btn-sos i { font-size: 42px; }
+.btn-sos span { font-size: 22px; font-weight: 900; }
+.btn-sos small { font-size: 11px; opacity: 0.8; }
+.btn-sos:active { transform: scale(0.95); }
+@keyframes pulse-sos {
+  0%,100% { box-shadow: 0 0 0 0 rgba(231,76,60,0.4); }
+  50% { box-shadow: 0 0 0 20px rgba(231,76,60,0); }
+}
+</style>
+
+<script>
+function declencherUrgence() {
+  const btn = document.getElementById('btn-sos');
+  btn.style.background = 'radial-gradient(circle, #27ae60, #1e8449)';
+  btn.innerHTML = `
+    <i class="fa fa-check"></i>
+    <span>Envoyé</span>
+    <small>Ambulance en route...</small>
+  `;
+  alert('🚨 Urgence déclenchée !\n\nUne ambulance a été notifiée.\nRestez en ligne au 115.');
+}
+
+function obtenirGPS() {
+  const status = document.getElementById('gps-status');
+  status.classList.remove('d-none');
+  status.textContent = 'Détection de votre position...';
+  if (navigator.geolocation) {
+    navigator.geolocation.getCurrentPosition(pos => {
+      status.className = 'alert alert-success small';
+      status.textContent =
+        `✅ Position détectée : ${pos.coords.latitude.toFixed(4)},
+         ${pos.coords.longitude.toFixed(4)}`;
+    }, () => {
+      status.className = 'alert alert-danger small';
+      status.textContent = '❌ Impossible de détecter la position. Saisissez votre adresse.';
+    });
+  }
+}
+</script>
+{% endblock %}

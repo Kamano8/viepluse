@@ -1,0 +1,445 @@
+{% extends 'base_dashboard.html' %}
+{% load static %}
+
+{% block titre_page %}Tableau de bord{% endblock %}
+{% block sous_titre_page %}{{ hopital.nom }}{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+{% endblock %}
+
+{% block contenu_page %}
+
+<!-- ═══ KPIs LIGNE 1 ═══ -->
+<div class="row g-3 mb-4">
+
+  <div class="col-6 col-xl-3">
+    <div class="kpi-card bleu">
+      <div class="kpi-icon text-primary">
+        <i class="fa fa-bed"></i>
+      </div>
+      <div>
+        <div class="kpi-valeur">{{ lits_libres }}</div>
+        <div class="kpi-label">Lits disponibles</div>
+        <div class="kpi-sub text-muted">
+          sur {{ total_lits }} au total
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-6 col-xl-3">
+    <div class="kpi-card rouge">
+      <div class="kpi-icon text-danger">
+        <i class="fa fa-truck-medical"></i>
+      </div>
+      <div>
+        <div class="kpi-valeur">{{ urgences_jour }}</div>
+        <div class="kpi-label">Urgences aujourd'hui</div>
+        <div class="kpi-sub text-danger">
+          <i class="fa fa-siren-on me-1"></i>
+          {{ urgences_actives.count }} actives
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-6 col-xl-3">
+    <div class="kpi-card vert">
+      <div class="kpi-icon text-success">
+        <i class="fa fa-users"></i>
+      </div>
+      <div>
+        <div class="kpi-valeur">{{ personnel_present }}</div>
+        <div class="kpi-label">Personnel actif</div>
+        <div class="kpi-sub">
+          <span class="text-primary">{{ nb_medecins }} méd.</span> •
+          <span class="text-success">{{ nb_infirmiers }} inf.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-6 col-xl-3">
+    <div class="kpi-card orange">
+      <div class="kpi-icon text-warning">
+        <i class="fa fa-stethoscope"></i>
+      </div>
+      <div>
+        <div class="kpi-valeur">{{ consultations_jour }}</div>
+        <div class="kpi-label">Consultations aujourd'hui</div>
+        <div class="kpi-sub text-muted">
+          {{ total_patients }} patients suivis
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ═══ LIGNE 2 ═══ -->
+<div class="row g-3 mb-4">
+
+  <!-- Graphique 7 jours -->
+  <div class="col-xl-8">
+    <div class="panel">
+      <div class="panel-header">
+        <h5>
+          <i class="fa fa-chart-line me-2 text-primary"></i>
+          Activité — 7 derniers jours
+        </h5>
+        <div class="d-flex gap-2">
+          <span class="badge-legende bleu">Consultations</span>
+          <span class="badge-legende rouge">Urgences</span>
+        </div>
+      </div>
+      <div class="panel-body">
+        <canvas id="graphiqueActivite" height="250"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Taux occupation -->
+  <div class="col-xl-4">
+    <div class="panel">
+      <div class="panel-header">
+        <h5>
+          <i class="fa fa-gauge me-2 text-warning"></i>
+          Occupation lits
+        </h5>
+      </div>
+      <div class="panel-body text-center">
+        <canvas id="gaugeOccupation" height="180"></canvas>
+        <div class="taux-label">
+          <span class="taux-valeur">{{ taux_occupation }}%</span>
+          <span class="taux-texte">des lits occupés</span>
+        </div>
+        <div class="row g-2 mt-3">
+          <div class="col-4">
+            <div class="mini-stat-card vert">
+              <div class="fw-bold">{{ lits_libres }}</div>
+              <small>Libres</small>
+            </div>
+          </div>
+          <div class="col-4">
+            <div class="mini-stat-card rouge">
+              <div class="fw-bold">{{ lits_occupes }}</div>
+              <small>Occupés</small>
+            </div>
+          </div>
+          <div class="col-4">
+            <div class="mini-stat-card"
+                 style="background:#FEF5E7;color:var(--orange-alerte)">
+              <div class="fw-bold">{{ lits_reserves }}</div>
+              <small>Réservés</small>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ═══ LIGNE 3 ═══ -->
+<div class="row g-3 mb-4">
+
+  <!-- Urgences actives -->
+  <div class="col-xl-7">
+    <div class="panel">
+      <div class="panel-header">
+        <h5>
+          <i class="fa fa-siren-on me-2 text-danger"></i>
+          Urgences actives
+        </h5>
+        <a href="{% url 'urgence_centrale' %}" class="btn-voir-tout">
+          Centrale <i class="fa fa-arrow-right ms-1"></i>
+        </a>
+      </div>
+      <div class="panel-body p-0">
+        {% if urgences_actives %}
+        <table class="tableau-viepluse">
+          <thead>
+            <tr>
+              <th>Niveau</th>
+              <th>Type</th>
+              <th>Localisation</th>
+              <th>Heure</th>
+              <th>Statut</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for u in urgences_actives %}
+            <tr>
+              <td>
+                <span class="badge-{{ u.niveau_triage|lower }}">
+                  {{ u.niveau_triage }}
+                </span>
+              </td>
+              <td>{{ u.get_type_urgence_display }}</td>
+              <td>{{ u.localisation_texte|truncatechars:25 }}</td>
+              <td>{{ u.date_appel|date:"H:i" }}</td>
+              <td>
+                {% if u.statut == 'RECU' %}
+                  <span class="badge-statut suspendu">En attente</span>
+                {% elif u.statut == 'DISPATCHE' %}
+                  <span class="badge-statut attente">Dispatché</span>
+                {% else %}
+                  <span class="badge-statut actif">En cours</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <div class="text-center py-4 text-muted">
+          <i class="fa fa-check-circle text-success fa-2x mb-2 d-block"></i>
+          Aucune urgence active en ce moment
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Services occupation -->
+  <div class="col-xl-5">
+    <div class="panel">
+      <div class="panel-header">
+        <h5>
+          <i class="fa fa-building me-2 text-primary"></i>
+          Services
+        </h5>
+        <a href="{% url 'hopital_lits' %}" class="btn-voir-tout">
+          Gérer <i class="fa fa-arrow-right ms-1"></i>
+        </a>
+      </div>
+      <div class="panel-body">
+        {% for nom, s in stats_services.items %}
+        <div class="service-row">
+          <div class="service-nom">{{ nom }}</div>
+          <div class="service-barre-wrapper">
+            {% if s.total > 0 %}
+              {% with taux=s.occupes|default:0 %}
+              <div class="service-barre"
+                   style="width:{% widthratio s.occupes s.total 100 %}%;
+                   background:{% if s.occupes > s.total|add:'-2' %}var(--rouge-urgence){% elif s.occupes > s.total|divisibleby:2 %}var(--orange-alerte){% else %}var(--vert-sante){% endif %}">
+              </div>
+              {% endwith %}
+            {% endif %}
+          </div>
+          <div class="service-taux">
+            {{ s.occupes }}/{{ s.total }}
+          </div>
+        </div>
+        {% empty %}
+        <div class="text-center text-muted py-3">
+          <small>Aucun service configuré</small>
+        </div>
+        {% endfor %}
+
+        <!-- Ambulances -->
+        <hr class="my-3">
+        <div class="d-flex justify-content-between align-items-center">
+          <span class="small text-muted">
+            <i class="fa fa-truck-medical me-1"></i>Ambulances
+          </span>
+          <span class="fw-bold">
+            <span class="text-success">{{ ambulances_dispo }}</span>
+            /{{ total_ambulances }} disponibles
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ═══ LIGNE 4 ═══ -->
+<div class="row g-3">
+
+  <!-- Dernières consultations -->
+  <div class="col-xl-7">
+    <div class="panel">
+      <div class="panel-header">
+        <h5>
+          <i class="fa fa-stethoscope me-2 text-success"></i>
+          Dernières consultations
+        </h5>
+        <a href="{% url 'medecin_patients' %}" class="btn-voir-tout">
+          Voir tout <i class="fa fa-arrow-right ms-1"></i>
+        </a>
+      </div>
+      <div class="panel-body p-0">
+        <table class="tableau-viepluse">
+          <thead>
+            <tr>
+              <th>Patient</th>
+              <th>Médecin</th>
+              <th>Motif</th>
+              <th>Date</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for c in dernieres_consultations %}
+            <tr>
+              <td>
+                <div class="patient-cell">
+                  <div class="patient-avatar">
+                    {{ c.patient.initiales }}
+                  </div>
+                  <span>{{ c.patient.nom_complet }}</span>
+                </div>
+              </td>
+              <td>Dr. {{ c.medecin.last_name }}</td>
+              <td>{{ c.motif|truncatechars:25 }}</td>
+              <td>{{ c.date|date:"d/m H:i" }}</td>
+            </tr>
+            {% empty %}
+            <tr>
+              <td colspan="4" class="text-center py-3 text-muted">
+                Aucune consultation aujourd'hui
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stock critique + Sang -->
+  <div class="col-xl-5">
+
+    <!-- Stock médicaments -->
+    <div class="panel mb-3">
+      <div class="panel-header">
+        <h5>
+          <i class="fa fa-pills me-2 text-warning"></i>
+          Alertes stock
+        </h5>
+        <a href="/pharmacie/" class="btn-voir-tout">
+          Pharmacie <i class="fa fa-arrow-right ms-1"></i>
+        </a>
+      </div>
+      <div class="panel-body p-0">
+        {% for stock in stocks_critiques %}
+        <div class="alerte-stock-item critique">
+          <div class="alerte-icone">
+            <i class="fa fa-triangle-exclamation"></i>
+          </div>
+          <div class="alerte-info">
+            <div class="alerte-nom">
+              {{ stock.medicament.nom_dci }}
+            </div>
+            <div class="alerte-detail">
+              Stock: {{ stock.quantite }} •
+              Seuil: {{ stock.seuil_minimum }}
+            </div>
+          </div>
+          <span class="badge bg-danger">Critique</span>
+        </div>
+        {% empty %}
+        <div class="text-center py-3 text-muted">
+          <i class="fa fa-check-circle text-success me-1"></i>
+          Stocks OK
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Sang -->
+    {% if sang_critique > 0 %}
+    <div class="panel">
+      <div class="panel-header">
+        <h5>
+          <i class="fa fa-droplet me-2 text-danger"></i>
+          Stock sang critique
+        </h5>
+      </div>
+      <div class="panel-body">
+        <div class="alert alert-danger mb-0">
+          <i class="fa fa-triangle-exclamation me-2"></i>
+          <strong>{{ sang_critique }} groupe(s)</strong>
+          en stock critique !
+          <a href="/sang/gestion/" class="alert-link ms-2">
+            Gérer →
+          </a>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+  </div>
+
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Graphique activité 7 jours
+const ctx1 = document.getElementById('graphiqueActivite').getContext('2d');
+new Chart(ctx1, {
+  type: 'line',
+  data: {
+    labels: {{ labels_7j|safe }},
+    datasets: [
+      {
+        label: 'Consultations',
+        data: {{ data_consultations|safe }},
+        borderColor: '#2980B9',
+        backgroundColor: 'rgba(41,128,185,0.08)',
+        fill: true, tension: 0.4,
+        borderWidth: 2, pointRadius: 4,
+        pointBackgroundColor: '#2980B9'
+      },
+      {
+        label: 'Urgences',
+        data: {{ data_urgences_7j|safe }},
+        borderColor: '#E74C3C',
+        backgroundColor: 'rgba(231,76,60,0.08)',
+        fill: true, tension: 0.4,
+        borderWidth: 2, pointRadius: 4,
+        pointBackgroundColor: '#E74C3C'
+      }
+    ]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { position: 'top' } },
+    scales: {
+      y: { beginAtZero: true, grid: { color: 'rgba(0,0,0,0.04)' } },
+      x: { grid: { display: false } }
+    }
+  }
+});
+
+// Gauge occupation
+const ctx2 = document.getElementById('gaugeOccupation').getContext('2d');
+const taux = {{ taux_occupation }};
+new Chart(ctx2, {
+  type: 'doughnut',
+  data: {
+    datasets: [{
+      data: [taux, 100 - taux],
+      backgroundColor: [
+        taux > 85 ? '#E74C3C' : taux > 60 ? '#E67E22' : '#27AE60',
+        '#F0F2F5'
+      ],
+      borderWidth: 0,
+      circumference: 180,
+      rotation: 270
+    }]
+  },
+  options: {
+    responsive: true,
+    cutout: '75%',
+    plugins: {
+      legend: { display: false },
+      tooltip: { enabled: false }
+    }
+  }
+});
+</script>
+{% endblock %}

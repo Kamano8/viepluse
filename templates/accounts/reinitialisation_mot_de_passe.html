@@ -1,0 +1,130 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block titre %}Réinitialisation du mot de passe{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/auth.css' %}">
+<style>
+  .auth-wrapper {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    background: linear-gradient(135deg, #ff7eb3, #ff758c);
+    animation: gradient-animation 6s infinite alternate;
+    padding: 20px;
+  }
+
+  @keyframes gradient-animation {
+    0% {
+      background: linear-gradient(135deg, #ff7eb3, #ff758c);
+    }
+    100% {
+      background: linear-gradient(135deg, #ff758c, #ff7eb3);
+    }
+  }
+
+  .auth-form {
+    background: rgba(255, 255, 255, 0.9);
+    padding: 30px;
+    border-radius: 10px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    width: 100%;
+    max-width: 400px;
+    transform: scale(0.9);
+    animation: form-appear 0.5s ease-out forwards;
+  }
+
+  @keyframes form-appear {
+    from {
+      transform: scale(0.9);
+      opacity: 0;
+    }
+    to {
+      transform: scale(1);
+      opacity: 1;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const form = document.querySelector('.auth-form');
+    form.addEventListener('submit', (e) => {
+      form.style.transform = 'scale(1.05)';
+      setTimeout(() => {
+        form.style.transform = 'scale(1)';
+      }, 150);
+    });
+
+    const codeInput = document.querySelector('input[name="code_verification"]');
+    const passwordInput = document.querySelector('input[name="nouveau_mot_de_passe"]');
+    const emailInput = document.querySelector('input[name="email"]');
+    const sendCodeButton = document.createElement('button');
+
+    sendCodeButton.textContent = 'Envoyer le code';
+    sendCodeButton.type = 'button';
+    sendCodeButton.classList.add('btn', 'btn-secondary', 'mt-2');
+    emailInput.parentNode.appendChild(sendCodeButton);
+
+    sendCodeButton.addEventListener('click', () => {
+      fetch(`/auth/reinitialisation-mot-de-passe/?email=${emailInput.value}`)
+        .then(response => response.json())
+        .then(data => {
+          if (data.message) {
+            alert(data.message);
+          } else if (data.error) {
+            alert(data.error);
+          }
+        })
+        .catch(error => console.error('Erreur:', error));
+    });
+
+    codeInput.addEventListener('input', () => {
+      fetch('/auth/validate-code/', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': '{{ csrf_token }}'
+        },
+        body: JSON.stringify({ code: codeInput.value })
+      })
+        .then(response => response.json())
+        .then(data => {
+          if (data.valid) {
+            passwordInput.removeAttribute('disabled');
+          } else {
+            passwordInput.setAttribute('disabled', true);
+          }
+        })
+        .catch(error => console.error('Erreur:', error));
+    });
+  });
+</script>
+{% endblock %}
+
+{% block contenu %}
+<div class="auth-wrapper">
+  <div class="auth-form">
+    <h2 class="text-center">Réinitialisation du mot de passe</h2>
+    <form method="post">
+      {% csrf_token %}
+      {{ form.email.label_tag }}
+      {{ form.email }}
+
+      {% if form.code_2fa %}
+        {{ form.code_2fa.label_tag }}
+        {{ form.code_2fa }}
+      {% endif %}
+
+      {{ form.nouveau_mot_de_passe.label_tag }}
+      {{ form.nouveau_mot_de_passe }}
+
+      <button type="submit" class="btn btn-primary w-100 mt-3">Réinitialiser</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

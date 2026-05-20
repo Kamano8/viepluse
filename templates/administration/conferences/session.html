@@ -1,0 +1,533 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block titre %}{{ conference.titre }} — ViePlus Conférence{% endblock %}
+
+{% block extra_css %}
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  background: #0a0a0a;
+  font-family: 'Inter', sans-serif;
+  height: 100vh; overflow: hidden;
+}
+.conf-wrapper {
+  display: flex; flex-direction: column;
+  height: 100vh;
+}
+/* Header */
+.conf-header {
+  background: #1a1a2e;
+  padding: 12px 24px;
+  display: flex; align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid rgba(255,255,255,0.1);
+  flex-shrink: 0;
+}
+.conf-titre {
+  color: white; font-weight: 700; font-size: 16px;
+}
+.conf-statut {
+  display: flex; align-items: center; gap: 8px;
+  color: #ff4444; font-size: 13px; font-weight: 600;
+}
+.conf-statut .point {
+  width: 10px; height: 10px; border-radius: 50%;
+  background: #ff4444;
+  animation: pulse-red 1.5s infinite;
+}
+@keyframes pulse-red {
+  0%,100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+
+/* Zone vidéo principale */
+.conf-main {
+  flex: 1; display: flex; gap: 0; overflow: hidden;
+}
+.videos-zone {
+  flex: 1; background: #111;
+  display: flex; flex-wrap: wrap;
+  align-content: center; justify-content: center;
+  gap: 12px; padding: 16px;
+}
+.video-box {
+  position: relative; border-radius: 12px;
+  overflow: hidden; background: #1a1a2e;
+  border: 2px solid rgba(255,255,255,0.1);
+}
+.video-box.principal {
+  width: calc(60% - 6px);
+  height: calc(100% - 0px);
+}
+.video-box.secondaire {
+  width: calc(40% - 6px);
+  height: 200px;
+}
+.video-box video {
+  width: 100%; height: 100%;
+  object-fit: cover;
+}
+.video-label {
+  position: absolute; bottom: 10px; left: 10px;
+  background: rgba(0,0,0,0.7);
+  color: white; padding: 4px 12px;
+  border-radius: 20px; font-size: 12px;
+  font-weight: 600; backdrop-filter: blur(10px);
+}
+.video-muted {
+  position: absolute; top: 10px; right: 10px;
+  background: rgba(231,76,60,0.9);
+  color: white; width: 28px; height: 28px;
+  border-radius: 50%; display: flex;
+  align-items: center; justify-content: center;
+  font-size: 12px;
+}
+.video-placeholder {
+  width: 100%; height: 100%;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  color: rgba(255,255,255,0.4);
+}
+.video-placeholder .avatar {
+  width: 80px; height: 80px; border-radius: 50%;
+  background: rgba(41,128,185,0.3);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 32px; color: white; margin-bottom: 12px;
+}
+
+/* Panel droite — participants + chat */
+.conf-sidebar {
+  width: 300px; flex-shrink: 0;
+  background: #16213e;
+  display: flex; flex-direction: column;
+  border-left: 1px solid rgba(255,255,255,0.08);
+}
+.sidebar-tabs {
+  display: flex; border-bottom: 1px solid rgba(255,255,255,0.08);
+}
+.sidebar-tab {
+  flex: 1; padding: 12px; text-align: center;
+  color: rgba(255,255,255,0.5); font-size: 13px;
+  cursor: pointer; transition: all 0.2s;
+  border: none; background: none;
+}
+.sidebar-tab.active {
+  color: white; border-bottom: 2px solid #2980B9;
+}
+.sidebar-content { flex: 1; overflow-y: auto; }
+
+/* Participants */
+.participant-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 16px;
+  border-bottom: 1px solid rgba(255,255,255,0.05);
+}
+.participant-avatar {
+  width: 36px; height: 36px; border-radius: 50%;
+  background: #2980B9;
+  display: flex; align-items: center; justify-content: center;
+  color: white; font-weight: 700; font-size: 14px;
+  flex-shrink: 0;
+}
+.participant-nom {
+  color: white; font-size: 13px; font-weight: 500;
+}
+.participant-role {
+  color: rgba(255,255,255,0.4); font-size: 11px;
+}
+.participant-statut {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: #27AE60; margin-left: auto;
+  flex-shrink: 0;
+}
+
+/* Chat */
+.chat-messages {
+  flex: 1; padding: 12px;
+  display: flex; flex-direction: column; gap: 8px;
+}
+.chat-message {
+  background: rgba(255,255,255,0.06);
+  border-radius: 8px; padding: 8px 12px;
+}
+.chat-auteur {
+  color: #2980B9; font-size: 11px;
+  font-weight: 700; margin-bottom: 2px;
+}
+.chat-texte {
+  color: rgba(255,255,255,0.85); font-size: 13px;
+}
+.chat-input-zone {
+  padding: 12px;
+  border-top: 1px solid rgba(255,255,255,0.08);
+  display: flex; gap: 8px;
+}
+.chat-input {
+  flex: 1; background: rgba(255,255,255,0.08);
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 8px; padding: 8px 12px;
+  color: white; font-size: 13px; outline: none;
+}
+.chat-input::placeholder { color: rgba(255,255,255,0.3); }
+.chat-send {
+  background: #2980B9; border: none;
+  border-radius: 8px; width: 36px;
+  color: white; cursor: pointer; font-size: 14px;
+}
+
+/* Barre contrôles bas */
+.conf-controls {
+  background: #1a1a2e;
+  padding: 16px 24px;
+  display: flex; align-items: center;
+  justify-content: center; gap: 16px;
+  border-top: 1px solid rgba(255,255,255,0.1);
+  flex-shrink: 0;
+}
+.ctrl-btn {
+  width: 52px; height: 52px; border-radius: 50%;
+  border: none; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px; transition: all 0.2s;
+}
+.ctrl-btn.normal {
+  background: rgba(255,255,255,0.12);
+  color: white;
+}
+.ctrl-btn.normal:hover { background: rgba(255,255,255,0.2); }
+.ctrl-btn.off {
+  background: rgba(231,76,60,0.3);
+  color: #ff6b6b;
+  border: 1px solid rgba(231,76,60,0.4);
+}
+.ctrl-btn.raccrocher {
+  background: #E74C3C; color: white;
+  width: 64px; height: 64px; font-size: 22px;
+}
+.ctrl-btn.raccrocher:hover { background: #c0392b; }
+.ctrl-label {
+  color: rgba(255,255,255,0.5); font-size: 10px;
+  text-align: center; margin-top: 4px;
+}
+.ctrl-group {
+  display: flex; flex-direction: column;
+  align-items: center;
+}
+</style>
+{% endblock %}
+
+{% block contenu %}
+<div class="conf-wrapper">
+
+  <!-- Header -->
+  <div class="conf-header">
+    <div>
+      <div class="conf-titre">
+        <i class="fa fa-video me-2 text-danger"></i>
+        {{ conference.titre }}
+      </div>
+      <div style="color:rgba(255,255,255,0.5);font-size:12px;margin-top:2px">
+        {{ conference.date_debut|date:"d/m/Y à H:i" }} •
+        {{ conference.duree_minutes }} minutes
+      </div>
+    </div>
+    <div class="d-flex align-items-center gap-4">
+      <div class="conf-statut">
+        <div class="point"></div>
+        EN DIRECT
+      </div>
+      <div style="color:rgba(255,255,255,0.6);font-size:13px">
+        <i class="fa fa-user me-1"></i>
+        {{ request.user.get_full_name }}
+        {% if est_organisateur %}
+          <span class="badge bg-danger ms-1">Organisateur</span>
+        {% else %}
+          <span class="badge bg-primary ms-1">
+            {{ request.user.hopital.nom|truncatechars:20 }}
+          </span>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Zone principale -->
+  <div class="conf-main">
+
+    <!-- Vidéos -->
+    <div class="videos-zone" id="videos-zone">
+
+      <!-- Vidéo locale (organisateur ou participant) -->
+      <div class="video-box principal" id="box-local">
+        <video id="video-local" autoplay muted
+               playsinline style="transform:scaleX(-1)"></video>
+        <div class="video-label">
+          <i class="fa fa-user me-1"></i>
+          {{ request.user.get_full_name }}
+          {% if est_organisateur %}(Vous — Organisateur){% else %}(Vous){% endif %}
+        </div>
+        <div class="video-muted d-none" id="icone-mute-local">
+          <i class="fa fa-microphone-slash"></i>
+        </div>
+      </div>
+
+      <!-- Placeholder participants distants -->
+      <div class="video-box secondaire" id="box-remote-1">
+        <div class="video-placeholder">
+          <div class="avatar">
+            <i class="fa fa-user"></i>
+          </div>
+          <div style="font-size:13px">En attente...</div>
+        </div>
+        <div class="video-label">Participant</div>
+      </div>
+
+    </div>
+
+    <!-- Sidebar droite -->
+    <div class="conf-sidebar">
+
+      <!-- Tabs -->
+      <div class="sidebar-tabs">
+        <button class="sidebar-tab active"
+                onclick="switchTab('participants', this)">
+          <i class="fa fa-users me-1"></i>
+          Participants
+        </button>
+        <button class="sidebar-tab"
+                onclick="switchTab('chat', this)">
+          <i class="fa fa-comment me-1"></i>
+          Chat
+        </button>
+      </div>
+
+      <!-- Participants -->
+      <div class="sidebar-content" id="tab-participants">
+        <div class="participant-item">
+          <div class="participant-avatar bg-danger">
+            {{ request.user.first_name|first|upper }}
+          </div>
+          <div>
+            <div class="participant-nom">
+              {{ request.user.get_full_name }}
+            </div>
+            <div class="participant-role">
+              {% if est_organisateur %}Admin — Organisateur{% else %}
+              {{ request.user.hopital.nom }}{% endif %}
+            </div>
+          </div>
+          <div class="participant-statut"></div>
+        </div>
+        <div id="liste-participants-remote"></div>
+      </div>
+
+      <!-- Chat -->
+      <div class="sidebar-content d-none" id="tab-chat"
+           style="display:flex!important;flex-direction:column">
+        <div class="chat-messages" id="chat-messages">
+          <div class="chat-message">
+            <div class="chat-auteur">Système</div>
+            <div class="chat-texte">
+              Bienvenue dans la conférence "{{ conference.titre }}"
+            </div>
+          </div>
+        </div>
+        <div class="chat-input-zone">
+          <input type="text" class="chat-input"
+                 id="chat-input"
+                 placeholder="Votre message..."
+                 onkeypress="if(event.key==='Enter') envoyerMessage()">
+          <button class="chat-send" onclick="envoyerMessage()">
+            <i class="fa fa-paper-plane"></i>
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Contrôles bas -->
+  <div class="conf-controls">
+
+    <div class="ctrl-group">
+      <button class="ctrl-btn normal" id="btn-micro"
+              onclick="toggleMicro()">
+        <i class="fa fa-microphone" id="icone-micro"></i>
+      </button>
+      <div class="ctrl-label">Micro</div>
+    </div>
+
+    <div class="ctrl-group">
+      <button class="ctrl-btn normal" id="btn-camera"
+              onclick="toggleCamera()">
+        <i class="fa fa-video" id="icone-camera"></i>
+      </button>
+      <div class="ctrl-label">Caméra</div>
+    </div>
+
+    <div class="ctrl-group">
+      <button class="ctrl-btn normal" onclick="partagerEcran()">
+        <i class="fa fa-desktop"></i>
+      </button>
+      <div class="ctrl-label">Partager</div>
+    </div>
+
+    {% if est_organisateur %}
+    <div class="ctrl-group">
+      <button class="ctrl-btn normal"
+              onclick="basculerEnregistrement()"
+              id="btn-enreg">
+        <i class="fa fa-circle text-danger"></i>
+      </button>
+      <div class="ctrl-label">Enregistrer</div>
+    </div>
+    {% endif %}
+
+    <div class="ctrl-group">
+      <button class="ctrl-btn raccrocher" onclick="raccrocher()">
+        <i class="fa fa-phone-slash"></i>
+      </button>
+      <div class="ctrl-label" style="color:rgba(255,255,255,0.5)">
+        Quitter
+      </div>
+    </div>
+
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const EST_ORGANISATEUR = {{ est_organisateur|yesno:"true,false" }};
+const CODE_SESSION = "{{ conference.code_session }}";
+const NOM_USER = "{{ request.user.get_full_name }}";
+
+let streamLocal = null;
+let microActif = true;
+let cameraActive = true;
+
+// Démarrer caméra/micro automatiquement
+async function demarrerMedia() {
+  try {
+    streamLocal = await navigator.mediaDevices.getUserMedia({
+      video: true, audio: true
+    });
+    const videoLocal = document.getElementById('video-local');
+    videoLocal.srcObject = streamLocal;
+  } catch (err) {
+    console.warn('Média non disponible:', err);
+    // Afficher placeholder si pas de caméra
+    document.getElementById('video-local').style.display = 'none';
+  }
+}
+
+// Toggle micro
+function toggleMicro() {
+  if (!streamLocal) return;
+  microActif = !microActif;
+  streamLocal.getAudioTracks().forEach(t => t.enabled = microActif);
+
+  const btn = document.getElementById('btn-micro');
+  const icone = document.getElementById('icone-micro');
+  const iconeMute = document.getElementById('icone-mute-local');
+
+  if (microActif) {
+    btn.className = 'ctrl-btn normal';
+    icone.className = 'fa fa-microphone';
+    iconeMute.classList.add('d-none');
+  } else {
+    btn.className = 'ctrl-btn off';
+    icone.className = 'fa fa-microphone-slash';
+    iconeMute.classList.remove('d-none');
+  }
+}
+
+// Toggle caméra
+function toggleCamera() {
+  if (!streamLocal) return;
+  cameraActive = !cameraActive;
+  streamLocal.getVideoTracks().forEach(t => t.enabled = cameraActive);
+
+  const btn = document.getElementById('btn-camera');
+  const icone = document.getElementById('icone-camera');
+
+  if (cameraActive) {
+    btn.className = 'ctrl-btn normal';
+    icone.className = 'fa fa-video';
+  } else {
+    btn.className = 'ctrl-btn off';
+    icone.className = 'fa fa-video-slash';
+  }
+}
+
+// Partager écran
+async function partagerEcran() {
+  try {
+    const ecranStream = await navigator.mediaDevices.getDisplayMedia({
+      video: true
+    });
+    const videoLocal = document.getElementById('video-local');
+    videoLocal.srcObject = ecranStream;
+    videoLocal.style.transform = 'none';
+
+    ecranStream.getVideoTracks()[0].onended = () => {
+      videoLocal.srcObject = streamLocal;
+      videoLocal.style.transform = 'scaleX(-1)';
+    };
+  } catch (err) {
+    console.warn('Partage annulé');
+  }
+}
+
+// Chat
+function envoyerMessage() {
+  const input = document.getElementById('chat-input');
+  const msg = input.value.trim();
+  if (!msg) return;
+
+  const div = document.createElement('div');
+  div.className = 'chat-message';
+  div.innerHTML = `
+    <div class="chat-auteur">${NOM_USER}</div>
+    <div class="chat-texte">${msg}</div>
+  `;
+  document.getElementById('chat-messages').appendChild(div);
+  div.scrollIntoView({ behavior: 'smooth' });
+  input.value = '';
+}
+
+// Tabs sidebar
+function switchTab(tab, btn) {
+  document.querySelectorAll('.sidebar-tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+
+  document.getElementById('tab-participants').classList.add('d-none');
+  document.getElementById('tab-chat').classList.add('d-none');
+
+  document.getElementById(`tab-${tab}`).classList.remove('d-none');
+}
+
+// Raccrocher
+async function raccrocher() {
+  if (streamLocal) {
+    streamLocal.getTracks().forEach(t => t.stop());
+  }
+
+  {% if est_organisateur %}
+  if (confirm('Terminer la conférence pour tous les participants ?')) {
+    await fetch(`/admin-panel/conference/${CODE_SESSION}/terminer/`, {
+      method: 'POST',
+      headers: { 'X-CSRFToken': getCsrf() }
+    });
+    window.location.href = '{% url "admin_conferences" %}';
+  }
+  {% else %}
+  window.location.href = '{% url "hopital_dashboard" %}';
+  {% endif %}
+}
+
+// Démarrer au chargement
+document.addEventListener('DOMContentLoaded', demarrerMedia);
+</script>
+{% endblock %}

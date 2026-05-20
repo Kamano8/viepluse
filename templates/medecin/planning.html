@@ -1,0 +1,71 @@
+{% extends 'base_dashboard.html' %}
+{% block titre_page %}Mon Planning{% endblock %}
+
+{% block contenu_page %}
+
+<div class="panel">
+  <div class="panel-header">
+    <h5>
+      <i class="fa fa-calendar me-2 text-primary"></i>
+      RDV des 7 prochains jours
+    </h5>
+    <span class="badge bg-primary">{{ rdv_semaine.count }} RDV</span>
+  </div>
+  <div class="panel-body p-0">
+    {% if rdv_semaine %}
+      {% regroup rdv_semaine by date_rdv.date as rdv_par_jour %}
+      {% for jour_group in rdv_par_jour %}
+      <div class="planning-jour-header">
+        <i class="fa fa-calendar-day me-2"></i>
+        {{ jour_group.grouper|date:"l d F Y" }}
+        <span class="badge bg-primary ms-2">
+          {{ jour_group.list|length }} RDV
+        </span>
+      </div>
+      {% for rdv in jour_group.list %}
+      <div class="rdv-item" style="padding:14px 20px">
+        <div class="rdv-heure">
+          {{ rdv.date_rdv|date:"H:i" }}
+        </div>
+        <div class="rdv-info">
+          <div class="fw-semibold">
+            {{ rdv.patient.nom_complet }}
+          </div>
+          <div class="text-muted small">{{ rdv.motif }}</div>
+        </div>
+        <div class="d-flex gap-2 align-items-center">
+          {% if rdv.statut == 'CONFIRME' %}
+            <span class="badge-statut actif">Confirmé</span>
+          {% elif rdv.statut == 'EN_ATTENTE' %}
+            <span class="badge-statut attente">En attente</span>
+          {% else %}
+            <span class="badge-statut suspendu">{{ rdv.statut }}</span>
+          {% endif %}
+          <a href="{% url 'medecin_dossier_patient' rdv.patient.id %}"
+             class="btn btn-sm btn-outline-primary">
+            <i class="fa fa-eye"></i>
+          </a>
+        </div>
+      </div>
+      {% endfor %}
+      {% endfor %}
+    {% else %}
+      <div class="text-center py-5 text-muted">
+        <i class="fa fa-calendar-xmark fa-3x mb-3 d-block"></i>
+        Aucun rendez-vous prévu cette semaine
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+<style>
+.planning-jour-header {
+  background: #F0F4F8;
+  padding: 10px 20px;
+  font-weight: 600; font-size: 14px;
+  color: var(--bleu-nuit);
+  border-top: 1px solid #E8ECEF;
+  border-bottom: 1px solid #E8ECEF;
+}
+</style>
+{% endblock %}

@@ -1,0 +1,88 @@
+{% extends 'base_dashboard.html' %}
+{% load static %}
+{% block titre_page %}Mes Ordonnances{% endblock %}
+
+{% block contenu_page %}
+
+<!-- Filtres + bouton -->
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <form method="GET" class="d-flex gap-2">
+    <select name="statut" class="form-select" style="width:160px">
+      <option value="">Tous les statuts</option>
+      <option value="ACTIVE" {% if statut_filtre == 'ACTIVE' %}selected{% endif %}>
+        Actives
+      </option>
+      <option value="EXPIREE" {% if statut_filtre == 'EXPIREE' %}selected{% endif %}>
+        Expirées
+      </option>
+      <option value="UTILISEE" {% if statut_filtre == 'UTILISEE' %}selected{% endif %}>
+        Utilisées
+      </option>
+    </select>
+    <button type="submit" class="btn btn-outline-primary">
+      <i class="fa fa-filter"></i>
+    </button>
+  </form>
+  <a href="{% url 'medecin_nouvelle_ordonnance' %}"
+     class="btn btn-success">
+    <i class="fa fa-plus me-2"></i>Nouvelle Ordonnance
+  </a>
+</div>
+
+<!-- Liste -->
+<div class="panel">
+  <div class="panel-body p-0">
+    <table class="tableau-viepluse">
+      <thead>
+        <tr>
+          <th>Numéro</th>
+          <th>Patient</th>
+          <th>Médicaments</th>
+          <th>Émise le</th>
+          <th>Expiration</th>
+          <th>Statut</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for o in ordonnances %}
+        <tr>
+          <td><code>{{ o.numero }}</code></td>
+          <td>
+            <div class="patient-cell">
+              <div class="patient-avatar">{{ o.patient.initiales }}</div>
+              <span>{{ o.patient.nom_complet }}</span>
+            </div>
+          </td>
+          <td>{{ o.medicaments|truncatechars:50 }}</td>
+          <td>{{ o.date_emission|date:"d/m/Y" }}</td>
+          <td>
+            <span class="{% if o.est_expiree %}text-danger fw-bold{% endif %}">
+              {{ o.date_expiration|date:"d/m/Y" }}
+            </span>
+          </td>
+          <td>
+            {% if o.statut == 'ACTIVE' and not o.est_expiree %}
+              <span class="badge-statut actif">Active</span>
+            {% elif o.est_expiree %}
+              <span class="badge-statut suspendu">Expirée</span>
+            {% else %}
+              <span class="badge-statut attente">
+                {{ o.get_statut_display }}
+              </span>
+            {% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="6" class="text-center py-5 text-muted">
+            <i class="fa fa-file-prescription fa-3x mb-3 d-block"></i>
+            Aucune ordonnance trouvée
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% endblock %}

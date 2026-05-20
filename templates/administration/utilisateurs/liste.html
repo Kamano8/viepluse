@@ -1,0 +1,128 @@
+{% extends 'base_dashboard.html' %}
+{% load static %}
+{% block titre_page %}Gestion Utilisateurs{% endblock %}
+
+{% block contenu_page %}
+
+<!-- Filtres -->
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+  <form method="GET" class="d-flex gap-2 flex-wrap">
+    <input type="text" name="q" value="{{ filtres.q }}"
+           class="form-control" style="width:200px"
+           placeholder="Rechercher...">
+    <select name="role" class="form-select" style="width:180px">
+      <option value="">Tous les rôles</option>
+      {% for code, label in roles %}
+      <option value="{{ code }}"
+              {% if filtres.role == code %}selected{% endif %}>
+        {{ label }}
+      </option>
+      {% endfor %}
+    </select>
+    <button type="submit" class="btn btn-outline-primary">
+      <i class="fa fa-filter me-1"></i>Filtrer
+    </button>
+  </form>
+  <a href="{% url 'admin_user_ajouter' %}" class="btn btn-primary">
+    <i class="fa fa-user-plus me-2"></i>Ajouter utilisateur
+  </a>
+</div>
+
+<!-- Tableau -->
+<div class="panel">
+  <div class="panel-body p-0">
+    <table class="tableau-viepluse">
+      <thead>
+        <tr>
+          <th>Utilisateur</th>
+          <th>Rôle</th>
+          <th>Hôpital</th>
+          <th>Email</th>
+          <th>Téléphone</th>
+          <th>Statut</th>
+          <th>Inscription</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in users %}
+        <tr id="row-user-{{ u.id }}">
+          <td>
+            <div class="patient-cell">
+              {% if u.photo %}
+                <img src="{{ u.photo.url }}"
+                     class="patient-avatar" alt="Photo"
+                     style="object-fit:cover">
+              {% else %}
+                <div class="patient-avatar">
+                  {{ u.first_name|first|upper }}{{ u.last_name|first|upper }}
+                </div>
+              {% endif %}
+              <div>
+                <div class="fw-semibold">{{ u.get_full_name }}</div>
+                <small class="text-muted">@{{ u.username }}</small>
+              </div>
+            </div>
+          </td>
+          <td>
+            <span class="badge bg-light text-dark">
+              {{ u.get_role_display }}
+            </span>
+          </td>
+          <td>{{ u.hopital.nom|default:"—"|truncatechars:20 }}</td>
+          <td>{{ u.email|default:"—" }}</td>
+          <td>{{ u.telephone|default:"—" }}</td>
+          <td>
+            {% if u.is_active %}
+              <span class="badge-statut actif">Actif</span>
+            {% else %}
+              <span class="badge-statut suspendu">Bloqué</span>
+            {% endif %}
+          </td>
+          <td>{{ u.date_joined|date:"d/m/Y" }}</td>
+          <td>
+            <div class="d-flex gap-1">
+              <a href="{% url 'admin_user_modifier' u.id %}"
+                 class="btn-action voir" title="Modifier">
+                <i class="fa fa-pen"></i>
+              </a>
+              <button onclick="bloquerUser({{ u.id }}, '{{ u.get_full_name }}')"
+                      class="btn-action {% if u.is_active %}supprimer{% else %}valider{% endif %}"
+                      title="{% if u.is_active %}Bloquer{% else %}Débloquer{% endif %}">
+                <i class="fa fa-{% if u.is_active %}ban{% else %}check{% endif %}"></i>
+              </button>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="8" class="text-center py-5 text-muted">
+            <i class="fa fa-users fa-3x mb-3 d-block"></i>
+            Aucun utilisateur trouvé
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+async function bloquerUser(id, nom) {
+  const action = confirm(`Bloquer/Débloquer "${nom}" ?`);
+  if (!action) return;
+  const resp = await fetch(`/admin-panel/utilisateurs/${id}/bloquer/`, {
+    method: 'POST',
+    headers: { 'X-CSRFToken': getCsrf() }
+  });
+  const data = await resp.json();
+  if (data.success) {
+    showToast(data.message, data.is_active ? 'success' : 'warning');
+    setTimeout(() => location.reload(), 1500);
+  }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,90 @@
+{% extends 'base_dashboard.html' %}
+{% block titre_page %}Modifier Hôpital{% endblock %}
+
+{% block contenu_page %}
+<div class="row justify-content-center">
+  <div class="col-xl-9">
+    <form method="POST">
+      {% csrf_token %}
+      <div class="panel mb-4">
+        <div class="panel-header">
+          <h5>
+            <i class="fa fa-hospital me-2 text-primary"></i>
+            Modifier — {{ hopital.nom }}
+          </h5>
+          <span class="badge-statut {{ hopital.statut|lower }}">
+            {{ hopital.get_statut_display }}
+          </span>
+        </div>
+        <div class="panel-body">
+          <div class="row g-3">
+            <div class="col-md-8">
+              <label class="form-label fw-semibold">Nom *</label>
+              <input type="text" name="nom"
+                     class="form-control"
+                     value="{{ hopital.nom }}" required>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">Type *</label>
+              <select name="type" class="form-select" required>
+                {% for code, label in types_hopital %}
+                <option value="{{ code }}"
+                        {% if hopital.type == code %}selected{% endif %}>
+                  {{ label }}
+                </option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-semibold">Adresse</label>
+              <textarea name="adresse" class="form-control"
+                        rows="2">{{ hopital.adresse }}</textarea>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">Ville *</label>
+              <input type="text" name="ville"
+                     class="form-control"
+                     value="{{ hopital.ville }}" required>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">Pays</label>
+              <input type="text" name="pays"
+                     class="form-control"
+                     value="{{ hopital.pays }}">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">
+                Capacité lits
+              </label>
+              <input type="number" name="capacite_lits"
+                     class="form-control"
+                     value="{{ hopital.capacite_lits }}" min="0">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Téléphone *</label>
+              <input type="tel" name="telephone"
+                     class="form-control"
+                     value="{{ hopital.telephone }}" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Email</label>
+              <input type="email" name="email"
+                     class="form-control"
+                     value="{{ hopital.email }}">
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="d-flex gap-3 justify-content-end">
+        <a href="{% url 'admin_hopitaux' %}"
+           class="btn btn-outline-secondary">
+          <i class="fa fa-arrow-left me-2"></i>Annuler
+        </a>
+        <button type="submit" class="btn btn-primary btn-lg px-5">
+          <i class="fa fa-save me-2"></i>Enregistrer
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

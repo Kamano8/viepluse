@@ -1,0 +1,294 @@
+{% extends 'base_dashboard.html' %}
+{% block titre_page %}Dossier Patient{% endblock %}
+{% block sous_titre_page %}{{ patient.nom_complet }}{% endblock %}
+
+{% block contenu_page %}
+
+<!-- Header patient -->
+<div class="patient-id-card mb-4">
+  <div class="row align-items-center">
+    <div class="col-auto">
+      {% if patient.photo %}
+        <img src="{{ patient.photo.url }}"
+             class="patient-id-photo" alt="Photo">
+      {% else %}
+        <div class="patient-id-avatar">{{ patient.initiales }}</div>
+      {% endif %}
+    </div>
+    <div class="col">
+      <h3 class="text-white fw-bold mb-1">
+        {{ patient.nom_complet }}
+      </h3>
+      <div class="d-flex flex-wrap gap-2">
+        <span class="patient-badge">
+          <i class="fa fa-droplet me-1"></i>
+          {{ patient.groupe_sanguin }}
+        </span>
+        <span class="patient-badge">
+          {{ patient.age }} ans • {{ patient.get_sexe_display }}
+        </span>
+        <span class="patient-badge">
+          <i class="fa fa-phone me-1"></i>{{ patient.telephone }}
+        </span>
+      </div>
+      {% if patient.allergies %}
+      <div class="mt-2">
+        <span style="background:rgba(231,76,60,0.3);color:#fff;
+               padding:4px 12px;border-radius:20px;font-size:13px;">
+          ⚠️ Allergies : {{ patient.allergies }}
+        </span>
+      </div>
+      {% endif %}
+    </div>
+    <div class="col-auto d-flex gap-2">
+      <a href="{% url 'medecin_nouvelle_consultation' %}?patient={{ patient.id }}"
+         class="btn btn-light btn-sm">
+        <i class="fa fa-plus me-1"></i>Consultation
+      </a>
+      <a href="{% url 'medecin_nouvelle_ordonnance' %}?patient={{ patient.id }}"
+         class="btn btn-outline-light btn-sm">
+        <i class="fa fa-file-prescription me-1"></i>Ordonnance
+      </a>
+    </div>
+  </div>
+</div>
+
+<!-- Tabs -->
+<ul class="nav nav-tabs mb-4">
+  <li class="nav-item">
+    <button class="nav-link active" data-bs-toggle="tab"
+            data-bs-target="#tab-consult">
+      <i class="fa fa-stethoscope me-1"></i>
+      Consultations ({{ consultations.count }})
+    </button>
+  </li>
+  <li class="nav-item">
+    <button class="nav-link" data-bs-toggle="tab"
+            data-bs-target="#tab-ordo">
+      <i class="fa fa-file-prescription me-1"></i>
+      Ordonnances ({{ ordonnances.count }})
+    </button>
+  </li>
+  <li class="nav-item">
+    <button class="nav-link" data-bs-toggle="tab"
+            data-bs-target="#tab-vitaux">
+      <i class="fa fa-heart-pulse me-1"></i>
+      Signes vitaux
+    </button>
+  </li>
+  <li class="nav-item">
+    <button class="nav-link" data-bs-toggle="tab"
+            data-bs-target="#tab-infos">
+      <i class="fa fa-user me-1"></i>
+      Informations
+    </button>
+  </li>
+</ul>
+
+<div class="tab-content">
+
+  <!-- Consultations -->
+  <div class="tab-pane fade show active" id="tab-consult">
+    <div class="timeline-consultations">
+      {% for c in consultations %}
+      <div class="timeline-item">
+        <div class="timeline-date">
+          {{ c.date|date:"d/m/Y" }}<br>
+          <small>{{ c.date|date:"H:i" }}</small>
+        </div>
+        <div class="timeline-content">
+          <div class="timeline-header">
+            <span class="fw-semibold">{{ c.motif }}</span>
+            <span class="badge bg-light text-dark">
+              {{ c.get_type_consultation_display }}
+            </span>
+          </div>
+          {% if c.diagnostic %}
+          <div class="timeline-body mt-2">
+            <strong>Diagnostic :</strong> {{ c.diagnostic }}
+          </div>
+          {% endif %}
+          {% if c.traitement %}
+          <div class="timeline-body">
+            <strong>Traitement :</strong> {{ c.traitement }}
+          </div>
+          {% endif %}
+          {% if c.prochain_rdv %}
+          <div class="timeline-body text-primary">
+            <i class="fa fa-calendar me-1"></i>
+            Prochain RDV : {{ c.prochain_rdv|date:"d/m/Y" }}
+          </div>
+          {% endif %}
+        </div>
+      </div>
+      {% empty %}
+      <div class="text-center py-5 text-muted">
+        <i class="fa fa-stethoscope fa-3x mb-3 d-block"></i>
+        Aucune consultation
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Ordonnances -->
+  <div class="tab-pane fade" id="tab-ordo">
+    <div class="panel">
+      <div class="panel-body p-0">
+        <table class="tableau-viepluse">
+          <thead>
+            <tr>
+              <th>Numéro</th>
+              <th>Médicaments</th>
+              <th>Date</th>
+              <th>Expiration</th>
+              <th>Statut</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for o in ordonnances %}
+            <tr>
+              <td>
+                <code>{{ o.numero }}</code>
+              </td>
+              <td>{{ o.medicaments|truncatechars:50 }}</td>
+              <td>{{ o.date_emission|date:"d/m/Y" }}</td>
+              <td>
+                <span class="{% if o.est_expiree %}text-danger{% endif %}">
+                  {{ o.date_expiration|date:"d/m/Y" }}
+                </span>
+              </td>
+              <td>
+                {% if o.statut == 'ACTIVE' %}
+                  <span class="badge-statut actif">Active</span>
+                {% elif o.statut == 'EXPIREE' %}
+                  <span class="badge-statut suspendu">Expirée</span>
+                {% else %}
+                  <span class="badge-statut attente">{{ o.statut }}</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% empty %}
+            <tr>
+              <td colspan="5" class="text-center py-4 text-muted">
+                Aucune ordonnance
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Signes vitaux -->
+  <div class="tab-pane fade" id="tab-vitaux">
+    <div class="panel">
+      <div class="panel-body p-0">
+        <table class="tableau-viepluse">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Tension</th>
+              <th>FC</th>
+              <th>Temp</th>
+              <th>Poids</th>
+              <th>SpO2</th>
+              <th>IMC</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for sv in signes_vitaux %}
+            <tr>
+              <td>{{ sv.date_mesure|date:"d/m/Y" }}</td>
+              <td>
+                {% if sv.tension_systolique %}
+                  {{ sv.tension_systolique }}/{{ sv.tension_diastolique }}
+                {% else %}—{% endif %}
+              </td>
+              <td>{{ sv.frequence_cardiaque|default:"—" }}</td>
+              <td>
+                {% if sv.temperature %}
+                  <span class="{% if sv.temperature > 37.5 %}text-danger fw-bold{% endif %}">
+                    {{ sv.temperature }}°C
+                  </span>
+                {% else %}—{% endif %}
+              </td>
+              <td>{{ sv.poids|default:"—" }} kg</td>
+              <td>{{ sv.saturation_oxygene|default:"—" }}%</td>
+              <td>{{ sv.imc|default:"—" }}</td>
+            </tr>
+            {% empty %}
+            <tr>
+              <td colspan="7" class="text-center py-4 text-muted">
+                Aucune mesure
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Informations -->
+  <div class="tab-pane fade" id="tab-infos">
+    <div class="row g-3">
+      <div class="col-md-6">
+        <div class="panel">
+          <div class="panel-header"><h5>Informations personnelles</h5></div>
+          <div class="panel-body">
+            <div class="info-medicale-row">
+              <span class="info-label">Nom complet</span>
+              <span>{{ patient.nom_complet }}</span>
+            </div>
+            <div class="info-medicale-row">
+              <span class="info-label">Date naissance</span>
+              <span>{{ patient.date_naissance|date:"d/m/Y" }}</span>
+            </div>
+            <div class="info-medicale-row">
+              <span class="info-label">Téléphone</span>
+              <span>{{ patient.telephone }}</span>
+            </div>
+            <div class="info-medicale-row">
+              <span class="info-label">Adresse</span>
+              <span>{{ patient.adresse|default:"—" }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="panel">
+          <div class="panel-header"><h5>Informations médicales</h5></div>
+          <div class="panel-body">
+            <div class="info-medicale-row">
+              <span class="info-label">Groupe sanguin</span>
+              <span class="badge-groupe-sanguin">
+                {{ patient.groupe_sanguin }}
+              </span>
+            </div>
+            <div class="info-medicale-row">
+              <span class="info-label">Allergies</span>
+              <span class="text-danger">
+                {{ patient.allergies|default:"Aucune" }}
+              </span>
+            </div>
+            <div class="info-medicale-row">
+              <span class="info-label">Maladies chron.</span>
+              <span>{{ patient.maladies_chroniques|default:"Aucune" }}</span>
+            </div>
+            <div class="info-medicale-row">
+              <span class="info-label">Contact urgence</span>
+              <span>
+                {{ patient.contact_urgence_nom }}
+                ({{ patient.contact_urgence_tel }})
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+{% endblock %}

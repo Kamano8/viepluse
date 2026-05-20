@@ -1,0 +1,511 @@
+{% extends 'base_dashboard.html' %}
+{% load static %}
+{% block titre_page %}Vidéo Conférences{% endblock %}
+{% block sous_titre_page %}Convoquées par l'administrateur{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+<style>
+.conf-card {
+  border-radius: 12px; padding: 24px;
+  margin-bottom: 16px; border: 2px solid transparent;
+  transition: all 0.3s; position: relative;
+  overflow: hidden;
+}
+.conf-card.en-cours {
+  background: linear-gradient(135deg, #FDEDEC, #fff);
+  border-color: var(--rouge-urgence);
+  box-shadow: 0 4px 20px rgba(231,76,60,0.15);
+}
+.conf-card.planifiee {
+  background: linear-gradient(135deg, #EBF5FB, #fff);
+  border-color: var(--bleu-medical);
+}
+.conf-card.en-cours::before {
+  content: '';
+  position: absolute; top: 0; left: 0;
+  width: 4px; height: 100%;
+  background: var(--rouge-urgence);
+}
+.conf-card.planifiee::before {
+  content: '';
+  position: absolute; top: 0; left: 0;
+  width: 4px; height: 100%;
+  background: var(--bleu-medical);
+}
+.live-indicator {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: var(--rouge-urgence);
+  color: white; padding: 4px 12px;
+  border-radius: 20px; font-size: 12px;
+  font-weight: 700; letter-spacing: 1px;
+}
+.live-dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: white;
+  animation: blink 1s infinite;
+}
+@keyframes blink {
+  0%,100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+.countdown-box {
+  background: rgba(41,128,185,0.1);
+  border-radius: 10px; padding: 16px;
+  text-align: center; border: 1px solid rgba(41,128,185,0.2);
+}
+.countdown-units {
+  display: flex; gap: 8px;
+  justify-content: center; align-items: center;
+}
+.countdown-unit {
+  background: var(--bleu-medical);
+  color: white; border-radius: 8px;
+  padding: 8px 12px; min-width: 52px;
+  text-align: center;
+}
+.countdown-num {
+  font-size: 24px; font-weight: 800; line-height: 1;
+}
+.countdown-lbl {
+  font-size: 10px; opacity: 0.8;
+  text-transform: uppercase; letter-spacing: 0.5px;
+}
+.countdown-sep {
+  font-size: 20px; font-weight: 800;
+  color: var(--bleu-medical);
+}
+.conf-passee-item {
+  display: flex; align-items: center;
+  gap: 16px; padding: 14px 20px;
+  border-bottom: 1px solid #F5F5F5;
+  transition: background 0.2s;
+}
+.conf-passee-item:hover { background: #F8F9FA; }
+.conf-passee-icone {
+  width: 44px; height: 44px; border-radius: 10px;
+  background: #F2F3F4; display: flex;
+  align-items: center; justify-content: center;
+  color: var(--gris-texte); font-size: 18px;
+  flex-shrink: 0;
+}
+.empty-conferences {
+  text-align: center; padding: 60px 20px;
+}
+.empty-icon {
+  width: 80px; height: 80px; border-radius: 50%;
+  background: #F0F4F8; display: flex;
+  align-items: center; justify-content: center;
+  font-size: 32px; color: var(--gris-texte);
+  margin: 0 auto 16px;
+}
+</style>
+{% endblock %}
+
+{% block contenu_page %}
+
+<!-- Bannière info -->
+<div class="d-flex align-items-center gap-3 p-4 mb-4"
+     style="background:linear-gradient(135deg,#1A252F,#2C3E50);
+            border-radius:12px">
+  <div style="width:50px;height:50px;background:rgba(41,128,185,0.3);
+       border-radius:12px;display:flex;align-items:center;
+       justify-content:center;font-size:22px;color:white;flex-shrink:0">
+    <i class="fa fa-video"></i>
+  </div>
+  <div class="flex-grow-1">
+    <div class="text-white fw-semibold">
+      Vidéo Conférences — ViePlus
+    </div>
+    <div class="text-white-50 small">
+      {% if request.user.role == 'DIRECTEUR' %}
+        Lancez une conférence pour tous les utilisateurs de la plateforme.
+      {% else %}
+        Organisées par l'administrateur de la plateforme.
+      {% endif %}
+      Vous êtes automatiquement notifié à chaque convocation.
+    </div>
+  </div>
+  <div class="text-end flex-shrink-0">
+    {% if request.user.role == 'DIRECTEUR' %}
+    <button type="button" class="btn btn-primary btn-sm fw-bold mb-2" data-bs-toggle="modal" data-bs-target="#modalCreerConference">
+      <i class="fa fa-plus me-2"></i>Créer une conférence
+    </button>
+    {% endif %}
+    <div class="text-white fw-bold fs-4">
+      {{ conferences|length }}
+    </div>
+    <div class="text-white-50 small">à venir</div>
+  </div>
+</div>
+
+<!-- Conférences EN COURS -->
+{% for conf in conferences %}
+{% if conf.statut == 'EN_COURS' %}
+<div class="conf-card en-cours mb-4">
+  <div class="row align-items-center">
+    <div class="col-lg-8">
+      <div class="d-flex align-items-center gap-3 mb-3">
+        <div class="live-indicator">
+          <div class="live-dot"></div>
+          EN DIRECT
+        </div>
+        <h4 class="fw-bold mb-0">{{ conf.titre }}</h4>
+      </div>
+
+      {% if conf.description %}
+      <p class="text-muted mb-3">{{ conf.description }}</p>
+      {% endif %}
+
+      <div class="d-flex flex-wrap gap-3 text-muted small">
+        <span>
+          <i class="fa fa-calendar me-1 text-danger"></i>
+          {{ conf.date_debut|date:"d/m/Y à H:i" }}
+        </span>
+        <span>
+          <i class="fa fa-clock me-1 text-danger"></i>
+          {{ conf.duree_minutes }} minutes
+        </span>
+        <span>
+          <i class="fa fa-user me-1 text-danger"></i>
+          {{ conf.organisateur.get_full_name }}
+        </span>
+        <span>
+          <i class="fa fa-users me-1 text-danger"></i>
+          Tous les directeurs
+        </span>
+      </div>
+    </div>
+    <div class="col-lg-4 text-lg-end mt-3 mt-lg-0">
+      <a href="{% url 'admin_session_conference' conf.code_session %}"
+         class="btn btn-danger btn-lg fw-bold px-5">
+        <i class="fa fa-video me-2"></i>
+        Rejoindre maintenant
+      </a>
+      <div class="text-danger small mt-2 fw-semibold">
+        <i class="fa fa-circle me-1"
+           style="animation:blink 1s infinite"></i>
+        La conférence est en cours !
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endfor %}
+
+<!-- Conférences PLANIFIÉES -->
+{% for conf in conferences %}
+{% if conf.statut == 'PLANIFIEE' %}
+<div class="conf-card planifiee">
+  <div class="row align-items-center g-4">
+
+    <div class="col-lg-7">
+      <div class="d-flex align-items-center gap-2 mb-2">
+        <span class="badge bg-primary px-3 py-2">
+          <i class="fa fa-calendar me-1"></i>Planifiée
+        </span>
+        <h5 class="fw-bold mb-0">{{ conf.titre }}</h5>
+      </div>
+
+      {% if conf.description %}
+      <p class="text-muted small mb-3">{{ conf.description }}</p>
+      {% endif %}
+
+      <div class="d-flex flex-wrap gap-3 text-muted small">
+        <span>
+          <i class="fa fa-calendar me-1 text-primary"></i>
+          {{ conf.date_debut|date:"l d F Y" }}
+        </span>
+        <span>
+          <i class="fa fa-clock me-1 text-primary"></i>
+          {{ conf.date_debut|date:"H:i" }} •
+          {{ conf.duree_minutes }} min
+        </span>
+        <span>
+          <i class="fa fa-user me-1 text-primary"></i>
+          {{ conf.organisateur.get_full_name }}
+        </span>
+      </div>
+    </div>
+
+    <!-- Compte à rebours -->
+    <div class="col-lg-3">
+      <div class="countdown-box">
+        <div class="text-muted small mb-2 fw-semibold">
+          <i class="fa fa-hourglass-half me-1"></i>
+          Débute dans
+        </div>
+        <div class="countdown-units"
+             id="countdown-{{ conf.id }}"
+             data-datetime="{{ conf.date_debut|date:'c' }}">
+          <div class="countdown-unit">
+            <div class="countdown-num" id="j-{{ conf.id }}">--</div>
+            <div class="countdown-lbl">jours</div>
+          </div>
+          <div class="countdown-sep">:</div>
+          <div class="countdown-unit">
+            <div class="countdown-num" id="h-{{ conf.id }}">--</div>
+            <div class="countdown-lbl">heures</div>
+          </div>
+          <div class="countdown-sep">:</div>
+          <div class="countdown-unit">
+            <div class="countdown-num" id="m-{{ conf.id }}">--</div>
+            <div class="countdown-lbl">min</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bouton -->
+    <div class="col-lg-2 text-lg-end">
+      <a href="{% url 'admin_session_conference' conf.code_session %}"
+         class="btn btn-outline-primary w-100">
+        <i class="fa fa-door-open me-1"></i>
+        Entrer
+      </a>
+      <div class="text-muted mt-1" style="font-size:10px;text-align:center">
+        Salle disponible
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endif %}
+{% endfor %}
+
+<!-- Aucune conférence à venir -->
+{% if not conferences %}
+<div class="panel mb-4">
+  <div class="panel-body">
+    <div class="empty-conferences">
+      <div class="empty-icon">
+        <i class="fa fa-video-slash"></i>
+      </div>
+      <h5 class="fw-bold mb-2">Aucune conférence planifiée</h5>
+      <p class="text-muted mb-0">
+        Vous serez notifié automatiquement
+        lors de la prochaine convocation par
+        l'administrateur ViePlus.
+      </p>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- Conférences passées -->
+{% if conferences_terminees %}
+<div class="panel mt-4">
+  <div class="panel-header">
+    <h5>
+      <i class="fa fa-history me-2 text-muted"></i>
+      Conférences passées
+    </h5>
+    <span class="badge bg-secondary">
+      {{ conferences_terminees|length }}
+    </span>
+  </div>
+  <div class="panel-body p-0">
+    {% for conf in conferences_terminees %}
+    <div class="conf-passee-item">
+      <div class="conf-passee-icone">
+        <i class="fa fa-video"></i>
+      </div>
+      <div class="flex-grow-1">
+        <div class="fw-semibold small">{{ conf.titre }}</div>
+        <div class="text-muted" style="font-size:12px">
+          <i class="fa fa-calendar me-1"></i>
+          {{ conf.date_debut|date:"d/m/Y à H:i" }} •
+          <i class="fa fa-clock ms-2 me-1"></i>
+          {{ conf.duree_minutes }} min •
+          <i class="fa fa-user ms-2 me-1"></i>
+          {{ conf.organisateur.get_full_name }}
+        </div>
+        {% if conf.description %}
+        <div class="text-muted" style="font-size:11px;margin-top:2px">
+          {{ conf.description|truncatechars:80 }}
+        </div>
+        {% endif %}
+      </div>
+      <span class="badge bg-secondary px-3">Terminée</span>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<!-- MODAL : Créer une conférence (pour directeurs) -->
+{% if request.user.role == 'DIRECTEUR' %}
+<div class="modal fade" id="modalCreerConference" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header bg-primary text-white">
+        <h5 class="modal-title fw-bold">
+          <i class="fa fa-video me-2"></i>Créer une vidéo conférence
+        </h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <form method="POST" action="{% url 'hopital_creer_conference' %}">
+        {% csrf_token %}
+        <div class="modal-body">
+          <div class="row g-4">
+            <!-- Titre -->
+            <div class="col-12">
+              <label class="form-label fw-semibold">
+                <i class="fa fa-heading me-2 text-primary"></i>Titre de la conférence
+              </label>
+              <input type="text" name="titre" class="form-control form-control-lg" 
+                     placeholder="ex: Réunion d'urgence sanitaire" required>
+            </div>
+
+            <!-- Description -->
+            <div class="col-12">
+              <label class="form-label fw-semibold">
+                <i class="fa fa-align-left me-2 text-primary"></i>Description (optionnel)
+              </label>
+              <textarea name="description" class="form-control" rows="3"
+                        placeholder="Détails ou programme de la conférence..."></textarea>
+            </div>
+
+            <!-- Date et Heure -->
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">
+                <i class="fa fa-calendar me-2 text-primary"></i>Date et heure
+              </label>
+              <input type="datetime-local" name="date_debut" class="form-control form-control-lg" required>
+            </div>
+
+            <!-- Durée -->
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">
+                <i class="fa fa-hourglass-half me-2 text-primary"></i>Durée (minutes)
+              </label>
+              <input type="number" name="duree" class="form-control form-control-lg" 
+                     value="60" min="15" max="480">
+            </div>
+
+            <!-- Portée de la conférence -->
+            <div class="col-12">
+              <label class="form-label fw-semibold">
+                <i class="fa fa-users me-2 text-primary"></i>Portée de la conférence
+              </label>
+              <div class="row g-3">
+                <div class="col-md-6">
+                  <div class="form-check p-3 border rounded-3" style="background:#F8FAFB;cursor:pointer">
+                    <input class="form-check-input" type="radio" name="portee" id="portee-plateforme" 
+                           value="plateforme" checked onchange="updateInfo()">
+                    <label class="form-check-label fw-semibold ms-2" for="portee-plateforme">
+                      <i class="fa fa-globe me-2 text-success"></i>
+                      Pour toute la plateforme
+                    </label>
+                    <div class="text-muted small ms-4 mt-2">
+                      Visible par tous : administrateurs, médecins, patients, ambulanciers, etc.
+                    </div>
+                  </div>
+                </div>
+                
+                <div class="col-md-6">
+                  <div class="form-check p-3 border rounded-3" style="background:#F8FAFB;cursor:pointer">
+                    <input class="form-check-input" type="radio" name="portee" id="portee-hopital" 
+                           value="hopital" onchange="updateInfo()">
+                    <label class="form-check-label fw-semibold ms-2" for="portee-hopital">
+                      <i class="fa fa-hospital me-2 text-warning"></i>
+                      Seulement mon hôpital
+                    </label>
+                    <div class="text-muted small ms-4 mt-2">
+                      Visible seulement par les utilisateurs de {{ request.user.hopital.nom }}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Info dynamique -->
+            <div class="col-12">
+              <div id="info-box" class="alert alert-info py-2 px-3 mb-0">
+                <i class="fa fa-info-circle me-2"></i>
+                <small id="info-text">La conférence sera accessible à <strong>tous les utilisateurs</strong> de la plateforme.</small>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+          <button type="submit" class="btn btn-primary btn-lg fw-bold">
+            <i class="fa fa-check me-2"></i>Créer la conférence
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Mettre à jour le message d'info en fonction de la portée
+function updateInfo() {
+  const portee = document.querySelector('input[name="portee"]:checked').value;
+  const infoText = document.getElementById('info-text');
+  const infoBox = document.getElementById('info-box');
+  
+  if (portee === 'plateforme') {
+    infoText.innerHTML = 'La conférence sera accessible à <strong>tous les utilisateurs</strong> de la plateforme.';
+    infoBox.className = 'alert alert-info py-2 px-3 mb-0';
+  } else {
+    infoText.innerHTML = 'La conférence sera accessible seulement aux utilisateurs de <strong>{{ request.user.hopital.nom }}</strong>.';
+    infoBox.className = 'alert alert-warning py-2 px-3 mb-0';
+  }
+}
+
+// Compte à rebours pour chaque conférence planifiée
+function mettreAJourCountdown(confId, dateStr) {
+  const dateCible = new Date(dateStr);
+  const maintenant = new Date();
+  const diff = dateCible - maintenant;
+
+  if (diff <= 0) {
+    // Conférence commencée
+    document.getElementById(`j-${confId}`).textContent = '00';
+    document.getElementById(`h-${confId}`).textContent = '00';
+    document.getElementById(`m-${confId}`).textContent = '00';
+    return;
+  }
+
+  const jours = Math.floor(diff / (1000 * 60 * 60 * 24));
+  const heures = Math.floor(
+    (diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60)
+  );
+  const minutes = Math.floor(
+    (diff % (1000 * 60 * 60)) / (1000 * 60)
+  );
+
+  const el_j = document.getElementById(`j-${confId}`);
+  const el_h = document.getElementById(`h-${confId}`);
+  const el_m = document.getElementById(`m-${confId}`);
+
+  if (el_j) el_j.textContent = String(jours).padStart(2, '0');
+  if (el_h) el_h.textContent = String(heures).padStart(2, '0');
+  if (el_m) el_m.textContent = String(minutes).padStart(2, '0');
+}
+
+// Initialiser tous les comptes à rebours
+document.addEventListener('DOMContentLoaded', () => {
+  const countdowns = document.querySelectorAll('[id^="countdown-"]');
+
+  countdowns.forEach(el => {
+    const confId = el.id.replace('countdown-', '');
+    const dateStr = el.dataset.datetime;
+
+    // Première mise à jour immédiate
+    mettreAJourCountdown(confId, dateStr);
+
+    // Mise à jour chaque minute
+    setInterval(() => {
+      mettreAJourCountdown(confId, dateStr);
+    }, 60000);
+  });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,199 @@
+{% extends 'base_dashboard.html' %}
+{% load static %}
+{% block titre_page %}Mon Équipe{% endblock %}
+{% block sous_titre_page %}{{ hopital.nom }}{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+{% endblock %}
+
+{% block contenu_page %}
+
+<!-- Stats -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="kpi-card bleu" style="padding:14px">
+      <div class="kpi-icon text-primary" style="font-size:22px">
+        <i class="fa fa-user-doctor"></i>
+      </div>
+      <div>
+        <div class="kpi-valeur" style="font-size:22px">
+          {{ stats.medecins }}
+        </div>
+        <div class="kpi-label">Médecins</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="kpi-card vert" style="padding:14px">
+      <div class="kpi-icon text-success" style="font-size:22px">
+        <i class="fa fa-user-nurse"></i>
+      </div>
+      <div>
+        <div class="kpi-valeur" style="font-size:22px">
+          {{ stats.infirmiers }}
+        </div>
+        <div class="kpi-label">Infirmiers</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="kpi-card rouge" style="padding:14px">
+      <div class="kpi-icon text-danger" style="font-size:22px">
+        <i class="fa fa-truck-medical"></i>
+      </div>
+      <div>
+        <div class="kpi-valeur" style="font-size:22px">
+          {{ stats.ambulanciers }}
+        </div>
+        <div class="kpi-label">Ambulanciers</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="kpi-card orange" style="padding:14px">
+      <div class="kpi-icon text-warning" style="font-size:22px">
+        <i class="fa fa-flask"></i>
+      </div>
+      <div>
+        <div class="kpi-valeur" style="font-size:22px">
+          {{ stats.laborantins }}
+        </div>
+        <div class="kpi-label">Laborantins</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Filtres + bouton -->
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+  <form method="GET" class="d-flex gap-2">
+    <input type="text" name="q" value="{{ request.GET.q|default:'' }}"
+           class="form-control" style="width:200px"
+           placeholder="Rechercher...">
+    <select name="role" class="form-select" style="width:160px"
+            onchange="this.form.submit()">
+      <option value="">Tous les rôles</option>
+      {% for code, label in roles_autorises %}
+      <option value="{{ code }}"
+              {% if role_filtre == code %}selected{% endif %}>
+        {{ label }}
+      </option>
+      {% endfor %}
+    </select>
+    <button type="submit" class="btn btn-outline-primary">
+      <i class="fa fa-filter"></i>
+    </button>
+  </form>
+  <a href="{% url 'hopital_ajouter_membre' %}"
+     class="btn btn-primary">
+    <i class="fa fa-user-plus me-2"></i>
+    Ajouter un membre
+  </a>
+</div>
+
+<!-- Tableau -->
+<div class="panel">
+  <div class="panel-body p-0">
+    <table class="tableau-viepluse">
+      <thead>
+        <tr>
+          <th>Membre</th>
+          <th>Rôle</th>
+          <th>Email</th>
+          <th>Téléphone</th>
+          <th>Statut</th>
+          <th>Depuis</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for membre in equipe %}
+        <tr>
+          <td>
+            <div class="patient-cell">
+              {% if membre.photo %}
+                <img src="{{ membre.photo.url }}"
+                     class="patient-avatar"
+                     style="object-fit:cover" alt="">
+              {% else %}
+                <div class="patient-avatar"
+                     style="background:
+                     {% if membre.role == 'MEDECIN' %}#2980B9
+                     {% elif membre.role == 'INFIRMIER' %}#27AE60
+                     {% elif membre.role == 'AMBULANCIER' %}#E74C3C
+                     {% else %}#E67E22{% endif %}">
+                  {{ membre.first_name|first|upper }}
+                </div>
+              {% endif %}
+              <div>
+                <div class="fw-semibold">{{ membre.get_full_name }}</div>
+                <small class="text-muted">@{{ membre.username }}</small>
+              </div>
+            </div>
+          </td>
+          <td>
+            <span class="badge
+              {% if membre.role == 'MEDECIN' %}bg-primary
+              {% elif membre.role == 'INFIRMIER' %}bg-success
+              {% elif membre.role == 'AMBULANCIER' %}bg-danger
+              {% else %}bg-warning text-dark{% endif %}">
+              {{ membre.get_role_display }}
+            </span>
+          </td>
+          <td>{{ membre.email|default:"—" }}</td>
+          <td>{{ membre.telephone|default:"—" }}</td>
+          <td>
+            {% if membre.is_active %}
+              <span class="badge-statut actif">Actif</span>
+            {% else %}
+              <span class="badge-statut suspendu">Bloqué</span>
+            {% endif %}
+          </td>
+          <td>{{ membre.date_joined|date:"d/m/Y" }}</td>
+          <td>
+            <button onclick="bloquerMembre({{ membre.id }}, '{{ membre.get_full_name|escapejs }}')"
+                    class="btn-action {% if membre.is_active %}supprimer{% else %}valider{% endif %}"
+                    title="{% if membre.is_active %}Bloquer{% else %}Débloquer{% endif %}">
+              <i class="fa fa-{% if membre.is_active %}ban{% else %}check{% endif %}"></i>
+            </button>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="7" class="text-center py-5 text-muted">
+            <i class="fa fa-users fa-3x mb-3 d-block"></i>
+            Aucun membre dans votre équipe
+            <div class="mt-3">
+              <a href="{% url 'hopital_ajouter_membre' %}"
+                 class="btn btn-primary">
+                <i class="fa fa-user-plus me-2"></i>
+                Ajouter le premier membre
+              </a>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+async function bloquerMembre(id, nom) {
+  if (!confirm(`Bloquer/Débloquer "${nom}" ?`)) return;
+  const resp = await fetch(`/hopital/equipe/${id}/bloquer/`, {
+    method: 'POST',
+    headers: { 'X-CSRFToken': getCsrf() }
+  });
+  const data = await resp.json();
+  if (data.success) {
+    showToast(data.message, data.is_active ? 'success' : 'warning');
+    setTimeout(() => location.reload(), 1000);
+  }
+}
+</script>
+{% endblock %}

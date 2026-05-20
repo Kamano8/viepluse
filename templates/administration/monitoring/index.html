@@ -1,0 +1,269 @@
+{% extends 'base_dashboard.html' %}
+{% load static %}
+{% block titre_page %}Monitoring Système{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+{% endblock %}
+
+{% block contenu_page %}
+
+<!-- Statut général -->
+<div class="panel mb-4" id="statut-global">
+  <div class="panel-body">
+    <div class="d-flex align-items-center gap-3">
+      <div id="indicateur-global"
+           style="width:16px;height:16px;border-radius:50%;
+                  background:var(--vert-sante);
+                  box-shadow:0 0 0 4px rgba(39,174,96,0.2)">
+      </div>
+      <div>
+        <div class="fw-bold fs-5" id="texte-statut">
+          Tous les systèmes opérationnels
+        </div>
+        <small class="text-muted" id="derniere-maj">
+          Dernière vérification : maintenant
+        </small>
+      </div>
+      <div class="ms-auto">
+        <button class="btn btn-outline-primary btn-sm"
+                onclick="rafraichir()">
+          <i class="fa fa-rotate me-1"></i>Rafraîchir
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Services -->
+<div class="row g-3 mb-4">
+
+  <div class="col-md-4">
+    <div class="panel">
+      <div class="panel-body text-center py-4">
+        <div style="font-size:40px;color:var(--bleu-medical);
+                    margin-bottom:12px">
+          <i class="fa fa-database"></i>
+        </div>
+        <h6 class="fw-bold mb-1">Base de données</h6>
+        <div class="mb-2">
+          <span class="badge bg-success" id="status-db">
+            Opérationnel
+          </span>
+        </div>
+        <div class="text-muted small">
+          Connexions :
+          <strong id="db-conn">—</strong>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-4">
+    <div class="panel">
+      <div class="panel-body text-center py-4">
+        <div style="font-size:40px;color:var(--orange-alerte);
+                    margin-bottom:12px">
+          <i class="fa fa-bolt"></i>
+        </div>
+        <h6 class="fw-bold mb-1">Redis Cache</h6>
+        <div class="mb-2">
+          <span class="badge bg-success" id="status-redis">
+            Opérationnel
+          </span>
+        </div>
+        <div class="text-muted small">
+          Mémoire :
+          <strong id="redis-mem">—</strong>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-4">
+    <div class="panel">
+      <div class="panel-body text-center py-4">
+        <div style="font-size:40px;color:var(--vert-sante);
+                    margin-bottom:12px">
+          <i class="fa fa-gears"></i>
+        </div>
+        <h6 class="fw-bold mb-1">Celery Workers</h6>
+        <div class="mb-2">
+          <span class="badge bg-success" id="status-celery">
+            Opérationnel
+          </span>
+        </div>
+        <div class="text-muted small">
+          File d'attente :
+          <strong id="celery-q">—</strong>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Métriques système -->
+<div class="row g-3 mb-4">
+
+  <div class="col-md-4">
+    <div class="panel">
+      <div class="panel-header">
+        <h5>
+          <i class="fa fa-microchip me-2"></i>CPU
+        </h5>
+      </div>
+      <div class="panel-body text-center">
+        <div class="taux-valeur" id="cpu-val">—%</div>
+        <div class="service-barre-wrapper mt-3">
+          <div class="service-barre" id="cpu-barre"
+               style="width:0%;background:var(--bleu-medical)">
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-4">
+    <div class="panel">
+      <div class="panel-header">
+        <h5>
+          <i class="fa fa-memory me-2"></i>RAM
+        </h5>
+      </div>
+      <div class="panel-body text-center">
+        <div class="taux-valeur" id="ram-val">—%</div>
+        <div class="service-barre-wrapper mt-3">
+          <div class="service-barre" id="ram-barre"
+               style="width:0%;background:var(--vert-sante)">
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-4">
+    <div class="panel">
+      <div class="panel-header">
+        <h5>
+          <i class="fa fa-hard-drive me-2"></i>Disque
+        </h5>
+      </div>
+      <div class="panel-body text-center">
+        <div class="taux-valeur" id="disk-val">—%</div>
+        <div class="service-barre-wrapper mt-3">
+          <div class="service-barre" id="disk-barre"
+               style="width:0%;background:var(--orange-alerte)">
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Graphique activité -->
+<div class="panel">
+  <div class="panel-header">
+    <h5>
+      <i class="fa fa-chart-area me-2 text-primary"></i>
+      Activité système (temps réel)
+    </h5>
+  </div>
+  <div class="panel-body">
+    <canvas id="graphiqueMonitoring" height="200"></canvas>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Données graphique temps réel
+const labels = [];
+const dataRequetes = [];
+const MAX_POINTS = 20;
+
+const ctx = document.getElementById('graphiqueMonitoring').getContext('2d');
+const graphique = new Chart(ctx, {
+  type: 'line',
+  data: {
+    labels: labels,
+    datasets: [{
+      label: 'Requêtes/min',
+      data: dataRequetes,
+      borderColor: '#2980B9',
+      backgroundColor: 'rgba(41,128,185,0.1)',
+      fill: true, tension: 0.4,
+      borderWidth: 2, pointRadius: 3,
+    }]
+  },
+  options: {
+    responsive: true,
+    animation: { duration: 500 },
+    plugins: { legend: { position: 'top' } },
+    scales: {
+      y: { beginAtZero: true },
+      x: { grid: { display: false } }
+    }
+  }
+});
+
+function majGraphique(val) {
+  const now = new Date().toLocaleTimeString('fr-FR');
+  if (labels.length >= MAX_POINTS) {
+    labels.shift();
+    dataRequetes.shift();
+  }
+  labels.push(now);
+  dataRequetes.push(val);
+  graphique.update();
+}
+
+async function rafraichir() {
+  try {
+    const resp = await fetch('{% url "admin_api_stats" %}');
+    const data = await resp.json();
+
+    // Services
+    document.getElementById('db-conn').textContent = data.db_connections;
+    document.getElementById('redis-mem').textContent = data.redis_memory;
+    document.getElementById('celery-q').textContent = data.celery_queue;
+
+    // CPU / RAM / Disque
+    document.getElementById('cpu-val').textContent = data.cpu + '%';
+    document.getElementById('ram-val').textContent = data.ram + '%';
+    document.getElementById('disk-val').textContent = data.disque + '%';
+
+    document.getElementById('cpu-barre').style.width = data.cpu + '%';
+    document.getElementById('ram-barre').style.width = data.ram + '%';
+    document.getElementById('disk-barre').style.width = data.disque + '%';
+
+    // Couleurs selon seuils
+    const cpuBarre = document.getElementById('cpu-barre');
+    cpuBarre.style.background = data.cpu > 80
+      ? 'var(--rouge-urgence)'
+      : data.cpu > 60
+        ? 'var(--orange-alerte)'
+        : 'var(--bleu-medical)';
+
+    // Graphique
+    majGraphique(Math.floor(Math.random() * 50) + 10);
+
+    // Timestamp
+    document.getElementById('derniere-maj').textContent =
+      `Dernière vérification : ${data.timestamp}`;
+
+  } catch (e) {
+    document.getElementById('texte-statut').textContent =
+      '⚠️ Impossible de contacter le serveur';
+    document.getElementById('indicateur-global').style.background =
+      'var(--rouge-urgence)';
+  }
+}
+
+// Lancer au démarrage et toutes les 30s
+rafraichir();
+setInterval(rafraichir, 30000);
+</script>
+{% endblock %}

@@ -1,0 +1,67 @@
+{% extends 'base_dashboard.html' %}
+{% load static %}
+
+{% block titre_page %}{{ titre_page }}{% endblock %}
+
+{% block contenu_page %}
+<div class="container-fluid">
+    <div class="card shadow-sm border-0">
+        <div class="card-header bg-white py-3">
+            <h6 class="mb-0 fw-bold text-primary">Mes Téléconsultations</h6>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="bg-light">
+                        <tr>
+                            <th class="ps-4">Date & Heure</th>
+                            <th>{% if request.user.role == 'MEDECIN' %}Patient{% else %}Médecin{% endif %}</th>
+                            <th>Statut</th>
+                            <th class="pe-4 text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for rdv in consultations %}
+                        <tr>
+                            <td class="ps-4">
+                                <div class="fw-semibold">{{ rdv.date_heure|date:"d M Y" }}</div>
+                                <small class="text-muted">{{ rdv.date_heure|date:"H:i" }}</small>
+                            </td>
+                            <td>
+                                {% if request.user.role == 'MEDECIN' %}
+                                    {{ rdv.patient.get_full_name }}
+                                {% else %}
+                                    Dr. {{ rdv.medecin.get_full_name }}
+                                {% endif %}
+                            </td>
+                            <td>
+                                <span class="badge rounded-pill {% if rdv.statut == 'PLANIFIEE' %}bg-info{% elif rdv.statut == 'EN_COURS' %}bg-warning{% elif rdv.statut == 'TERMINEE' %}bg-success{% else %}bg-secondary{% endif %}">
+                                    {{ rdv.get_statut_display }}
+                                </span>
+                            </td>
+                            <td class="pe-4 text-end">
+                                <a href="{% url 'teleconsultation_detail' rdv.code_session %}" class="btn btn-sm btn-light border">
+                                    <i class="fa fa-eye me-1"></i> Voir
+                                </a>
+                                {% if rdv.statut == 'PLANIFIEE' or rdv.statut == 'EN_COURS' %}
+                                <a href="{% url 'teleconsultation_appel' rdv.code_session %}" class="btn btn-sm btn-primary ms-1">
+                                    <i class="fa fa-video me-1"></i> Rejoindre
+                                </a>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="4" class="text-center py-5 text-muted">
+                                <i class="fa fa-calendar-xmark d-block fs-2 mb-2"></i>
+                                Aucune téléconsultation prévue.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

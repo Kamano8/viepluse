@@ -1,0 +1,307 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block contenu %}
+
+<div class="dashboard-wrapper">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+
+    <!-- Logo -->
+    <div class="sidebar-logo">
+      <div class="logo-icon-sm">
+        <i class="fa fa-heart-pulse"></i>
+      </div>
+      <div>
+        <span class="fw-bold text-white">
+          Vie<span class="text-danger">Plus</span>
+        </span>
+        <small class="d-block text-muted" style="font-size:10px;">
+          {{ request.user.get_role_display }}
+        </small>
+      </div>
+    </div>
+
+    <!-- Profil utilisateur -->
+    <div class="sidebar-user">
+      {% if request.user.photo %}
+      <img src="{{ request.user.photo.url }}" alt="Photo" class="sidebar-avatar">
+      {% else %}
+      <div class="sidebar-avatar-placeholder">
+        {{ request.user.first_name|first|upper }}
+      </div>
+      {% endif %}
+      <div>
+        <div class="text-white fw-semibold small">
+          {{ request.user.get_full_name }}
+        </div>
+        <div class="text-muted" style="font-size:11px;">
+          {% if request.user.hopital %}
+          {{ request.user.hopital.nom|truncatechars:20 }}
+          {% else %}
+          ViePlus
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Navigation selon rôle -->
+    <nav class="sidebar-nav">
+
+      {% if request.user.role == 'DIRECTEUR' %}
+      <div class="nav-section">HÔPITAL</div>
+      <a href="/hopital/" class="nav-link-sidebar {% if request.path == '/hopital/' %}active{% endif %}">
+        <i class="fa fa-gauge"></i> Tableau de bord
+      </a>
+      <a href="/hopital/lits/" class="nav-link-sidebar">
+        <i class="fa fa-bed"></i> Gestion des lits
+      </a>
+      <a href="/hopital/transferts/" class="nav-link-sidebar">
+        <i class="fa fa-right-left"></i> Transferts
+      </a>
+      <a href="/hopital/rapports/" class="nav-link-sidebar">
+        <i class="fa fa-file-medical"></i> Rapports
+      </a>
+      <div class="nav-section">OPÉRATIONS</div>
+      <a href="{% url 'hopital_urgences' %}" class="nav-link-sidebar">
+        <i class="fa fa-siren-on"></i> Urgences
+      </a>
+      <a href="{% url 'hopital_ambulances' %}" class="nav-link-sidebar">
+        <i class="fa fa-truck-medical"></i> Ambulances
+      </a>
+      <a href="{% url 'hopital_transferts' %}" class="nav-link-sidebar">
+        <i class="fa fa-right-left"></i> Transferts
+      </a>
+      <div class="nav-section">GESTION</div>
+      <a href="/pharmacie/" class="nav-link-sidebar">
+        <i class="fa fa-pills"></i> Pharmacie
+      </a>
+      <a href="/sang/gestion/" class="nav-link-sidebar">
+        <i class="fa fa-droplet"></i> Banque de sang
+      </a>
+      <a href="{% url 'hopital_conferences' %}" class="nav-link-sidebar">
+        <i class="fa fa-video"></i> Conférences
+      </a>
+
+      {% elif request.user.role == 'MEDECIN' or request.user.role == 'INFIRMIER' %}
+      <div class="nav-section">MÉDECIN</div>
+      <a href="/medecin/" class="nav-link-sidebar">
+        <i class="fa fa-gauge"></i> Tableau de bord
+      </a>
+      <a href="/medecin/patients/" class="nav-link-sidebar">
+        <i class="fa fa-users"></i> Mes Patients
+      </a>
+      <a href="/medecin/consultation/new/" class="nav-link-sidebar">
+        <i class="fa fa-stethoscope"></i> Nouvelle Consultation
+      </a>
+      <a href="/medecin/ordonnances/" class="nav-link-sidebar">
+        <i class="fa fa-file-prescription"></i> Ordonnances
+      </a>
+      <a href="/medecin/planning/" class="nav-link-sidebar">
+        <i class="fa fa-calendar"></i> Mon Planning
+      </a>
+      <div class="nav-section">OUTILS</div>
+      <a href="/teleconsultation/rdv/" class="nav-link-sidebar">
+        <i class="fa fa-video"></i> Téléconsultation
+      </a>
+      <a href="/labo/" class="nav-link-sidebar">
+        <i class="fa fa-flask"></i> Laboratoire
+      </a>
+
+      {% elif request.user.role == 'PATIENT' %}
+      <div class="nav-section">MON ESPACE</div>
+      <a href="/patient/" class="nav-link-sidebar">
+        <i class="fa fa-gauge"></i> Tableau de bord
+      </a>
+      <a href="/patient/dossier/" class="nav-link-sidebar">
+        <i class="fa fa-folder-open"></i> Mon Dossier
+      </a>
+      <a href="/patient/consultations/" class="nav-link-sidebar">
+        <i class="fa fa-stethoscope"></i> Mes Consultations
+      </a>
+      <a href="/patient/ordonnances/" class="nav-link-sidebar">
+        <i class="fa fa-file-prescription"></i> Mes Ordonnances
+      </a>
+      <a href="/patient/rdv/" class="nav-link-sidebar">
+        <i class="fa fa-calendar-plus"></i> Prendre RDV
+      </a>
+      <div class="nav-section">SERVICES</div>
+      <a href="/teleconsultation/rdv/" class="nav-link-sidebar">
+        <i class="fa fa-video"></i> Téléconsultation
+      </a>
+      <a href="/sang/" class="nav-link-sidebar">
+        <i class="fa fa-droplet"></i> Don de Sang
+      </a>
+
+      {% elif request.user.role == 'MINISTERE' %}
+      <div class="nav-section">NATIONAL</div>
+      <a href="/ministere/" class="nav-link-sidebar">
+        <i class="fa fa-gauge"></i> Vue Nationale
+      </a>
+      <a href="/ministere/epidemiologie/" class="nav-link-sidebar">
+        <i class="fa fa-biohazard"></i> Épidémiologie
+      </a>
+      <a href="/ministere/statistiques/" class="nav-link-sidebar">
+        <i class="fa fa-chart-line"></i> Statistiques
+      </a>
+      <a href="/ministere/rapports/" class="nav-link-sidebar">
+        <i class="fa fa-file-chart-column"></i> Rapports
+      </a>
+
+      {% elif request.user.role == 'ADMIN' %}
+      <div class="nav-section">PRINCIPAL</div>
+      <a href="/admin-panel/" class="nav-link-sidebar">
+        <i class="fa fa-gauge"></i> Tableau de bord
+      </a>
+      <div class="nav-section">GESTION</div>
+      <a href="/admin-panel/hopitaux/" class="nav-link-sidebar">
+        <i class="fa fa-hospital"></i> Hôpitaux
+      </a>
+      <a href="/admin-panel/utilisateurs/" class="nav-link-sidebar">
+        <i class="fa fa-users"></i> Utilisateurs
+      </a>
+      <a href="/admin-panel/messagerie/" class="nav-link-sidebar">
+        <i class="fa fa-envelope"></i> Messagerie
+      </a>
+      <a href="/admin-panel/conferences/" class="nav-link-sidebar">
+        <i class="fa fa-video"></i> Vidéo Conférences
+      </a>
+
+      <div class="nav-section">SYSTÈME</div>
+      <a href="/admin-panel/monitoring/" class="nav-link-sidebar">
+        <i class="fa fa-server"></i> Monitoring
+      </a>
+      <a href="/admin-panel/logs/" class="nav-link-sidebar">
+        <i class="fa fa-list"></i> Logs & Audit
+      </a>
+      <a href="/admin-panel/config/" class="nav-link-sidebar">
+        <i class="fa fa-gear"></i> Configuration
+      </a>
+      {% endif %}
+
+      <!-- Commun à tous -->
+      <div class="nav-section">COMPTE</div>
+      <a href="{% url 'profil' %}" class="nav-link-sidebar">
+        <i class="fa fa-user"></i> Mon Profil
+      </a>
+      <a href="{% url 'notifications' %}" class="nav-link-sidebar">
+        <i class="fa fa-bell"></i> Notifications
+        {% with nb=request.user.notifications.filter.lue|default:0 %}
+        {% if nb > 0 %}
+        <span class="badge bg-danger ms-auto">{{ nb }}</span>
+        {% endif %}
+        {% endwith %}
+      </a>
+    </nav>
+
+    <!-- Déconnexion -->
+    <div class="sidebar-footer">
+      <a href="{% url 'deconnexion' %}" class="nav-link-sidebar text-danger">
+        <i class="fa fa-right-from-bracket"></i> Déconnexion
+      </a>
+    </div>
+
+  </aside>
+
+  <!-- CONTENU PRINCIPAL -->
+  <div class="main-content">
+
+    <!-- HEADER -->
+    <header class="top-header">
+      <div class="d-flex align-items-center gap-3">
+        <!-- Toggle sidebar mobile -->
+        <button class="btn btn-sm btn-outline-secondary d-lg-none" onclick="toggleSidebar()">
+          <i class="fa fa-bars"></i>
+        </button>
+        <div>
+          <h5 class="mb-0 fw-semibold">
+            {% block titre_page %}Tableau de bord{% endblock %}
+          </h5>
+          <small class="text-muted">
+            {% block sous_titre_page %}ViePlus{% endblock %}
+          </small>
+        </div>
+      </div>
+
+      <div class="d-flex align-items-center gap-3">
+        <!-- Urgence rapide -->
+        <a href="/urgence/centrale/" class="btn btn-danger btn-sm d-none d-md-flex align-items-center gap-1">
+          <i class="fa fa-phone"></i> Urgence
+        </a>
+
+        <!-- Notifications -->
+        <div class="dropdown">
+          <button class="btn-notif" data-bs-toggle="dropdown">
+            <i class="fa fa-bell"></i>
+            <span class="notif-badge" id="nb-notifs">0</span>
+          </button>
+          <div class="dropdown-menu dropdown-menu-end notif-dropdown p-0">
+            <div class="notif-header">
+              <span class="fw-semibold">Notifications</span>
+              <a href="{% url 'notifications' %}" class="small text-primary">
+                Voir tout
+              </a>
+            </div>
+            <div id="liste-notifs">
+              <div class="text-center text-muted py-3 small">
+                Aucune nouvelle notification
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Profil -->
+        <div class="dropdown">
+          <button class="btn-profil-header" data-bs-toggle="dropdown">
+            {% if request.user.photo %}
+            <img src="{{ request.user.photo.url }}" alt="Photo" class="header-avatar">
+            {% else %}
+            <div class="header-avatar-placeholder">
+              {{ request.user.first_name|first|upper }}
+            </div>
+            {% endif %}
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end">
+            <li class="dropdown-header">
+              {{ request.user.get_full_name }}
+              <small class="d-block text-muted">
+                {{ request.user.get_role_display }}
+              </small>
+            </li>
+            <li>
+              <hr class="dropdown-divider">
+            </li>
+            <li>
+              <a class="dropdown-item" href="{% url 'profil' %}">
+                <i class="fa fa-user me-2"></i> Mon Profil
+              </a>
+            </li>
+            <li>
+              <a class="dropdown-item text-danger" href="{% url 'deconnexion' %}">
+                <i class="fa fa-right-from-bracket me-2"></i> Déconnexion
+              </a>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </header>
+
+    <!-- CONTENU PAGE -->
+    <div class="page-content">
+      {% if messages %}
+      {% for message in messages %}
+      <div class="alert alert-{{ message.tags }} alert-dismissible fade show mb-3">
+        {{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+      </div>
+      {% endfor %}
+      {% endif %}
+
+      {% block contenu_page %}{% endblock %}
+    </div>
+
+  </div>
+</div>
+
+{% endblock %}

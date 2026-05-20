@@ -1,0 +1,183 @@
+{% extends 'base_dashboard.html' %}
+{% load static %}
+{% block titre_page %}Vidéo Conférences{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+{% endblock %}
+
+{% block contenu_page %}
+
+<div class="row g-4">
+
+  <!-- Formulaire création -->
+  <div class="col-xl-5">
+    <div class="panel">
+      <div class="panel-header">
+        <h5>
+          <i class="fa fa-video me-2 text-primary"></i>
+          Nouvelle conférence
+        </h5>
+      </div>
+      <div class="panel-body">
+
+        {% if messages %}
+          {% for message in messages %}
+            <div class="alert alert-{{ message.tags }}">
+              {{ message }}
+            </div>
+          {% endfor %}
+        {% endif %}
+
+        <form method="POST" action="{% url 'admin_creer_conference' %}">
+          {% csrf_token %}
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Titre *</label>
+            <input type="text" name="titre" class="form-control"
+                   required
+                   placeholder="Ex: Réunion mensuelle des directeurs">
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Description</label>
+            <textarea name="description" class="form-control"
+                      rows="3"
+                      placeholder="Ordre du jour, objectifs...">
+            </textarea>
+          </div>
+
+          <div class="row g-3 mb-3">
+            <div class="col-md-7">
+              <label class="form-label fw-semibold">
+                Date et heure *
+              </label>
+              <input type="datetime-local" name="date_debut"
+                     class="form-control" required>
+            </div>
+            <div class="col-md-5">
+              <label class="form-label fw-semibold">
+                Durée (min)
+              </label>
+              <select name="duree" class="form-select">
+                <option value="30">30 minutes</option>
+                <option value="60" selected>1 heure</option>
+                <option value="90">1h30</option>
+                <option value="120">2 heures</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Participants -->
+          <div class="mb-4">
+            <label class="form-label fw-semibold">Participants</label>
+            <div class="form-check mb-2">
+              <input class="form-check-input" type="checkbox"
+                     name="tous_directeurs" id="tous-dir" checked
+                     onchange="toggleHopitaux(this.checked)">
+              <label class="form-check-label" for="tous-dir">
+                <strong>Tous les directeurs</strong>
+                <small class="text-muted d-block">
+                  Tous les directeurs d'hôpitaux sont invités
+                </small>
+              </label>
+            </div>
+          </div>
+
+          <button type="submit"
+                  class="btn btn-primary w-100 btn-lg">
+            <i class="fa fa-video me-2"></i>
+            Créer la conférence
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Liste conférences -->
+  <div class="col-xl-7">
+    <div class="panel">
+      <div class="panel-header">
+        <h5>
+          <i class="fa fa-list me-2"></i>
+          Mes conférences
+        </h5>
+      </div>
+      <div class="panel-body p-0">
+        {% for conf in conferences %}
+        <div class="conference-item">
+          <div class="d-flex justify-content-between align-items-start">
+            <div class="flex-grow-1">
+              <div class="d-flex align-items-center gap-2 mb-1">
+                {% if conf.statut == 'EN_COURS' %}
+                  <span class="badge bg-danger">
+                    <i class="fa fa-circle me-1"
+                       style="animation:pulse 1s infinite"></i>
+                    EN DIRECT
+                  </span>
+                {% elif conf.statut == 'PLANIFIEE' %}
+                  <span class="badge bg-primary">Planifiée</span>
+                {% elif conf.statut == 'TERMINEE' %}
+                  <span class="badge bg-secondary">Terminée</span>
+                {% else %}
+                  <span class="badge bg-warning">Annulée</span>
+                {% endif %}
+                <span class="fw-semibold">{{ conf.titre }}</span>
+              </div>
+              <div class="text-muted small">
+                <i class="fa fa-calendar me-1"></i>
+                {{ conf.date_debut|date:"d/m/Y à H:i" }} •
+                {{ conf.duree_minutes }} min •
+                <i class="fa fa-users ms-2 me-1"></i>
+                Tous les directeurs
+              </div>
+              {% if conf.description %}
+              <div class="text-muted small mt-1">
+                {{ conf.description|truncatechars:80 }}
+              </div>
+              {% endif %}
+            </div>
+
+            <div class="d-flex gap-2 ms-3 flex-shrink-0">
+              {% if conf.statut == 'PLANIFIEE' or conf.statut == 'EN_COURS' %}
+              <a href="{% url 'admin_session_conference' conf.code_session %}"
+                 class="btn btn-sm btn-danger fw-bold">
+                <i class="fa fa-video me-1"></i>
+                {% if conf.statut == 'EN_COURS' %}
+                  Rejoindre
+                {% else %}
+                  Démarrer
+                {% endif %}
+              </a>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+        {% empty %}
+        <div class="text-center py-5 text-muted">
+          <i class="fa fa-video-slash fa-3x mb-3 d-block"></i>
+          Aucune conférence planifiée
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<style>
+.conference-item {
+  padding: 16px 20px;
+  border-bottom: 1px solid #F5F5F5;
+  transition: background 0.2s;
+}
+.conference-item:hover { background: #F8F9FA; }
+</style>
+
+<script>
+function toggleHopitaux(checked) {
+  // Futur : afficher sélecteur hôpitaux spécifiques
+}
+</script>
+
+{% endblock %}

@@ -1,0 +1,331 @@
+{% extends 'base_dashboard.html' %}
+{% load static %}
+
+{% block titre_page %}Administration{% endblock %}
+{% block sous_titre_page %}Vue globale de la plateforme ViePlus{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+{% endblock %}
+
+{% block contenu_page %}
+
+<!-- KPIs -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl-3">
+    <div class="kpi-card bleu">
+      <div class="kpi-icon text-primary">
+        <i class="fa fa-hospital"></i>
+      </div>
+      <div>
+        <div class="kpi-valeur">{{ stats.total_hopitaux }}</div>
+        <div class="kpi-label">Hôpitaux total</div>
+        <div class="kpi-sub text-warning">
+          {{ stats.hopitaux_en_attente }} en attente
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="kpi-card vert">
+      <div class="kpi-icon text-success">
+        <i class="fa fa-users"></i>
+      </div>
+      <div>
+        <div class="kpi-valeur">{{ stats.total_users }}</div>
+        <div class="kpi-label">Utilisateurs</div>
+        <div class="kpi-sub text-success">
+          {{ stats.users_actifs }} actifs
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="kpi-card rouge">
+      <div class="kpi-icon text-danger">
+        <i class="fa fa-truck-medical"></i>
+      </div>
+      <div>
+        <div class="kpi-valeur">{{ stats.urgences_jour }}</div>
+        <div class="kpi-label">Urgences aujourd'hui</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="kpi-card orange">
+      <div class="kpi-icon text-warning">
+        <i class="fa fa-ticket"></i>
+      </div>
+      <div>
+        <div class="kpi-valeur">{{ stats.tickets_ouverts }}</div>
+        <div class="kpi-label">Tickets support</div>
+        <div class="kpi-sub text-danger">À traiter</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Graphiques -->
+<div class="row g-3 mb-4">
+
+  <!-- Activité 7 jours -->
+  <div class="col-xl-8">
+    <div class="panel">
+      <div class="panel-header">
+        <h5>
+          <i class="fa fa-chart-line me-2 text-primary"></i>
+          Activité — 7 derniers jours
+        </h5>
+      </div>
+      <div class="panel-body">
+        <canvas id="graphiqueActivite" height="240"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Répartition rôles -->
+  <div class="col-xl-4">
+    <div class="panel">
+      <div class="panel-header">
+        <h5>
+          <i class="fa fa-pie-chart me-2 text-success"></i>
+          Utilisateurs par rôle
+        </h5>
+      </div>
+      <div class="panel-body">
+        <canvas id="graphiqueRoles" height="240"></canvas>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Hôpitaux en attente + Tickets urgents -->
+<div class="row g-3 mb-4">
+
+  <!-- Hôpitaux en attente -->
+  <div class="col-xl-6">
+    <div class="panel">
+      <div class="panel-header">
+        <h5>
+          <i class="fa fa-hospital me-2 text-warning"></i>
+          Hôpitaux en attente de validation
+        </h5>
+        <a href="{% url 'admin_hopitaux' %}?statut=EN_ATTENTE"
+           class="btn-voir-tout">
+          Voir tout <i class="fa fa-arrow-right ms-1"></i>
+        </a>
+      </div>
+      <div class="panel-body p-0">
+        {% for hopital in hopitaux_en_attente %}
+        <div class="d-flex align-items-center gap-3
+                    px-4 py-3 border-bottom">
+          <div style="width:40px;height:40px;background:#EBF5FB;
+               border-radius:8px;display:flex;align-items:center;
+               justify-content:center;color:var(--bleu-medical);">
+            <i class="fa fa-hospital"></i>
+          </div>
+          <div class="flex-grow-1">
+            <div class="fw-semibold">{{ hopital.nom }}</div>
+            <small class="text-muted">
+              {{ hopital.ville }}, {{ hopital.pays }} •
+              {{ hopital.capacite_lits }} lits
+            </small>
+          </div>
+          <div class="d-flex gap-2">
+            <button onclick="validerHopital({{ hopital.id }}, '{{ hopital.nom }}')"
+                    class="btn btn-sm btn-success">
+              <i class="fa fa-check"></i>
+            </button>
+            <a href="{% url 'admin_hopital_modifier' hopital.id %}"
+               class="btn btn-sm btn-outline-secondary">
+              <i class="fa fa-eye"></i>
+            </a>
+          </div>
+        </div>
+        {% empty %}
+        <div class="text-center py-4 text-muted">
+          <i class="fa fa-check-circle text-success fa-2x mb-2 d-block"></i>
+          Aucun hôpital en attente
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Tickets urgents -->
+  <div class="col-xl-6">
+    <div class="panel">
+      <div class="panel-header">
+        <h5>
+          <i class="fa fa-ticket me-2 text-danger"></i>
+          Tickets support urgents
+        </h5>
+      </div>
+      <div class="panel-body p-0">
+        {% for ticket in tickets_urgents %}
+        <div class="d-flex align-items-center gap-3
+                    px-4 py-3 border-bottom">
+          <div>
+            {% if ticket.priorite == 'CRITIQUE' %}
+              <span class="badge bg-danger">CRITIQUE</span>
+            {% else %}
+              <span class="badge bg-warning">HAUTE</span>
+            {% endif %}
+          </div>
+          <div class="flex-grow-1">
+            <div class="fw-semibold small">{{ ticket.sujet }}</div>
+            <small class="text-muted">
+              {{ ticket.hopital.nom }}
+            </small>
+          </div>
+          <small class="text-muted">
+            {{ ticket.date_creation|date:"d/m" }}
+          </small>
+        </div>
+        {% empty %}
+        <div class="text-center py-4 text-muted">
+          <i class="fa fa-check-circle text-success fa-2x mb-2 d-block"></i>
+          Aucun ticket urgent
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Derniers logs -->
+<div class="panel">
+  <div class="panel-header">
+    <h5>
+      <i class="fa fa-list me-2 text-primary"></i>
+      Dernières actions
+    </h5>
+    <a href="{% url 'admin_logs' %}" class="btn-voir-tout">
+      Voir tout <i class="fa fa-arrow-right ms-1"></i>
+    </a>
+  </div>
+  <div class="panel-body p-0">
+    {% for log in derniers_logs %}
+    <div class="d-flex align-items-start gap-3 px-4 py-2 border-bottom">
+      <div style="width:32px;height:32px;border-radius:8px;
+           display:flex;align-items:center;justify-content:center;
+           flex-shrink:0;font-size:14px;
+           background:{% if log.action == 'LOGIN' %}#EAFAF1{% elif log.action == 'DELETE' or log.action == 'SUSPENDRE' %}#FDEDEC{% elif log.action == 'CREATE' or log.action == 'VALIDER' %}#EBF5FB{% else %}#FEF9E7{% endif %};
+           color:{% if log.action == 'LOGIN' %}#27AE60{% elif log.action == 'DELETE' or log.action == 'SUSPENDRE' %}#E74C3C{% elif log.action == 'CREATE' or log.action == 'VALIDER' %}#2980B9{% else %}#F39C12{% endif %}">
+        {% if log.action == 'LOGIN' %}
+          <i class="fa fa-right-to-bracket"></i>
+        {% elif log.action == 'CREATE' or log.action == 'VALIDER' %}
+          <i class="fa fa-plus"></i>
+        {% elif log.action == 'DELETE' or log.action == 'SUSPENDRE' %}
+          <i class="fa fa-trash"></i>
+        {% else %}
+          <i class="fa fa-pen"></i>
+        {% endif %}
+      </div>
+      <div class="flex-grow-1">
+        <div style="font-size:13px">{{ log.description }}</div>
+        <div style="font-size:11px;color:var(--gris-texte)">
+          {% if log.utilisateur %}
+            {{ log.utilisateur.get_full_name }}
+          {% else %}
+            Système
+          {% endif %}
+          • {{ log.date_heure|timesince }} •
+          {{ log.ip_address|default:"—" }}
+        </div>
+      </div>
+      <div style="font-size:11px;color:var(--gris-texte);
+                  flex-shrink:0">
+        {{ log.date_heure|date:"H:i" }}
+      </div>
+    </div>
+    {% empty %}
+    <div class="text-center py-4 text-muted">
+      Aucun log disponible
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Graphique activité 7 jours
+const ctx1 = document.getElementById('graphiqueActivite').getContext('2d');
+new Chart(ctx1, {
+  type: 'bar',
+  data: {
+    labels: {{ labels_7j|safe }},
+    datasets: [
+      {
+        label: 'Urgences',
+        data: {{ data_urgences|safe }},
+        backgroundColor: 'rgba(231,76,60,0.8)',
+        borderRadius: 6,
+      },
+      {
+        label: 'Connexions',
+        data: {{ data_connexions|safe }},
+        backgroundColor: 'rgba(41,128,185,0.8)',
+        borderRadius: 6,
+      }
+    ]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { position: 'top' } },
+    scales: {
+      y: { beginAtZero: true },
+      x: { grid: { display: false } }
+    }
+  }
+});
+
+// Graphique rôles
+const ctx2 = document.getElementById('graphiqueRoles').getContext('2d');
+const rolesData = {
+  {% for label, count in roles_stats.items %}
+  '{{ label }}': {{ count }},
+  {% endfor %}
+};
+new Chart(ctx2, {
+  type: 'doughnut',
+  data: {
+    labels: Object.keys(rolesData),
+    datasets: [{
+      data: Object.values(rolesData),
+      backgroundColor: [
+        '#E74C3C','#2980B9','#27AE60',
+        '#E67E22','#8E44AD','#1ABC9C',
+        '#F39C12','#2C3E50'
+      ],
+      borderWidth: 2,
+      borderColor: '#fff'
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: {
+      legend: { position: 'bottom', labels: { font: { size: 11 } } }
+    }
+  }
+});
+
+// Valider hôpital AJAX
+async function validerHopital(id, nom) {
+  if (!confirm(`Valider l'hôpital "${nom}" ?`)) return;
+  const resp = await fetch(`/admin-panel/hopitaux/${id}/valider/`, {
+    method: 'POST',
+    headers: { 'X-CSRFToken': getCsrf() }
+  });
+  const data = await resp.json();
+  if (data.success) {
+    showToast(data.message, 'success');
+    setTimeout(() => location.reload(), 1500);
+  }
+}
+</script>
+{% endblock %}

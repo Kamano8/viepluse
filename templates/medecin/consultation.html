@@ -1,0 +1,102 @@
+{% extends 'base_dashboard.html' %}
+{% load static %}
+
+{% block titre_page %}Nouvelle Consultation{% endblock %}
+
+{% block contenu_page %}
+
+<div class="row justify-content-center">
+  <div class="col-xl-10">
+
+    <form method="POST" enctype="multipart/form-data">
+      {% csrf_token %}
+
+      <!-- Informations générales -->
+      <div class="panel mb-4">
+        <div class="panel-header">
+          <h5>
+            <i class="fa fa-user me-2 text-primary"></i>
+            Patient & Type
+          </h5>
+        </div>
+        <div class="panel-body">
+          <div class="row g-3">
+            <div class="col-md-8">
+              <label class="form-label fw-semibold">Patient *</label>
+              {{ form.patient }}
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">Type</label>
+              {{ form.type_consultation }}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Consultation -->
+      <div class="panel mb-4">
+        <div class="panel-header">
+          <h5>
+            <i class="fa fa-stethoscope me-2 text-success"></i>
+            Consultation
+          </h5>
+        </div>
+        <div class="panel-body">
+          <div class="row g-3">
+            <div class="col-12">
+              <label class="form-label fw-semibold">
+                Motif de consultation *
+              </label>
+              {{ form.motif }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Anamnèse</label>
+              {{ form.anamnese }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Examen clinique</label>
+              {{ form.examen_clinique }}
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-semibold">Diagnostic</label>
+              {{ form.diagnostic }}
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-semibold">Traitement</label>
+              {{ form.traitement }}
+            </div>
+            <div class="col-md-8">
+              <label class="form-label fw-semibold">Notes</label>
+              {{ form.notes }}
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">
+                Prochain RDV
+              </label>
+              {{ form.prochain_rdv }}
+              <label class="form-label fw-semibold mt-3">
+                Fichier joint
+              </label>
+              {{ form.fichier }}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Boutons -->
+      <div class="d-flex gap-3 justify-content-end">
+        <a href="{% url 'medecin_dashboard' %}"
+           class="btn btn-outline-secondary">
+          <i class="fa fa-arrow-left me-2"></i>Annuler
+        </a>
+        <button type="submit" class="btn btn-primary btn-lg px-5">
+          <i class="fa fa-save me-2"></i>
+          Enregistrer la consultation
+        </button>
+      </div>
+
+    </form>
+  </div>
+</div>
+
+{% endblock %}

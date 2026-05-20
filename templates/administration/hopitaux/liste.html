@@ -1,0 +1,176 @@
+{% extends 'base_dashboard.html' %}
+{% load static %}
+
+{% block titre_page %}Gestion des Hôpitaux{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+{% endblock %}
+
+{% block contenu_page %}
+
+<!-- Stats rapides -->
+<div class="row g-2 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="mini-stat-card-full bleu">
+      <div class="mini-val">{{ stats.total }}</div>
+      <div class="mini-label">Total</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="mini-stat-card-full vert">
+      <div class="mini-val">{{ stats.actifs }}</div>
+      <div class="mini-label">Actifs</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="mini-stat-card-full orange">
+      <div class="mini-val">{{ stats.en_attente }}</div>
+      <div class="mini-label">En attente</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="mini-stat-card-full rouge">
+      <div class="mini-val">{{ stats.suspendus }}</div>
+      <div class="mini-label">Suspendus</div>
+    </div>
+  </div>
+</div>
+
+<!-- Barre actions -->
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+  <form method="GET" class="d-flex gap-2 flex-wrap">
+    <input type="text" name="q" value="{{ filtres.q }}"
+           class="form-control" style="width:200px"
+           placeholder="Rechercher...">
+    <select name="statut" class="form-select" style="width:160px">
+      <option value="">Tous les statuts</option>
+      <option value="ACTIF" {% if filtres.statut == 'ACTIF' %}selected{% endif %}>
+        Actif
+      </option>
+      <option value="EN_ATTENTE" {% if filtres.statut == 'EN_ATTENTE' %}selected{% endif %}>
+        En attente
+      </option>
+      <option value="SUSPENDU" {% if filtres.statut == 'SUSPENDU' %}selected{% endif %}>
+        Suspendu
+      </option>
+    </select>
+    <button type="submit" class="btn btn-outline-primary">
+      <i class="fa fa-filter me-1"></i>Filtrer
+    </button>
+  </form>
+  <a href="{% url 'admin_hopital_ajouter' %}" class="btn btn-primary">
+    <i class="fa fa-plus me-2"></i>Ajouter un hôpital
+  </a>
+</div>
+
+<!-- Tableau -->
+<div class="panel">
+  <div class="panel-body p-0">
+    <table class="tableau-viepluse">
+      <thead>
+        <tr>
+          <th>Hôpital</th>
+          <th>Type</th>
+          <th>Ville / Pays</th>
+          <th>Capacité</th>
+          <th>Téléphone</th>
+          <th>Statut</th>
+          <th>Date ajout</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for h in hopitaux %}
+        <tr id="row-hopital-{{ h.id }}">
+          <td>
+            <div class="fw-semibold">{{ h.nom }}</div>
+            <small class="text-muted">{{ h.email|default:"—" }}</small>
+          </td>
+          <td>
+            <span class="badge bg-light text-dark">
+              {{ h.get_type_display }}
+            </span>
+          </td>
+          <td>{{ h.ville }}, {{ h.pays }}</td>
+          <td>{{ h.capacite_lits }} lits</td>
+          <td>{{ h.telephone }}</td>
+          <td>
+            {% if h.statut == 'ACTIF' %}
+              <span class="badge-statut actif">Actif</span>
+            {% elif h.statut == 'EN_ATTENTE' %}
+              <span class="badge-statut attente">En attente</span>
+            {% else %}
+              <span class="badge-statut suspendu">Suspendu</span>
+            {% endif %}
+          </td>
+          <td>{{ h.date_creation|date:"d/m/Y" }}</td>
+          <td>
+            <div class="d-flex gap-1">
+              <a href="{% url 'admin_hopital_modifier' h.id %}"
+                 class="btn-action voir" title="Modifier">
+                <i class="fa fa-pen"></i>
+              </a>
+              {% if h.statut == 'EN_ATTENTE' %}
+                <button onclick="validerHopital({{ h.id }}, '{{ h.nom }}')"
+                        class="btn-action valider" title="Valider">
+                  <i class="fa fa-check"></i>
+                </button>
+              {% elif h.statut == 'ACTIF' %}
+                <button onclick="suspendreHopital({{ h.id }}, '{{ h.nom }}')"
+                        class="btn-action supprimer" title="Suspendre">
+                  <i class="fa fa-ban"></i>
+                </button>
+              {% elif h.statut == 'SUSPENDU' %}
+                <button onclick="validerHopital({{ h.id }}, '{{ h.nom }}')"
+                        class="btn-action valider" title="Réactiver">
+                  <i class="fa fa-rotate-right"></i>
+                </button>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="8" class="text-center py-5 text-muted">
+            <i class="fa fa-hospital fa-3x mb-3 d-block"></i>
+            Aucun hôpital trouvé
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+async function validerHopital(id, nom) {
+  if (!confirm(`Valider l'hôpital "${nom}" ?`)) return;
+  const resp = await fetch(`/admin-panel/hopitaux/${id}/valider/`, {
+    method: 'POST',
+    headers: { 'X-CSRFToken': getCsrf() }
+  });
+  const data = await resp.json();
+  if (data.success) {
+    showToast(data.message, 'success');
+    setTimeout(() => location.reload(), 1500);
+  }
+}
+
+async function suspendreHopital(id, nom) {
+  if (!confirm(`Suspendre l'hôpital "${nom}" ? Il perdra accès à la plateforme.`)) return;
+  const resp = await fetch(`/admin-panel/hopitaux/${id}/suspendre/`, {
+    method: 'POST',
+    headers: { 'X-CSRFToken': getCsrf() }
+  });
+  const data = await resp.json();
+  if (data.success) {
+    showToast(data.message, 'warning');
+    setTimeout(() => location.reload(), 1500);
+  }
+}
+</script>
+{% endblock %}

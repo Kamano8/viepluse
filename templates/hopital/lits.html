@@ -1,0 +1,315 @@
+{% extends 'base_dashboard.html' %}
+{% load static %}
+
+{% block titre_page %}Gestion des Lits{% endblock %}
+{% block sous_titre_page %}{{ hopital.nom }}{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+<style>
+.lits-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 12px; padding: 20px;
+}
+.lit-card {
+  border-radius: 10px; padding: 14px;
+  text-align: center; cursor: pointer;
+  transition: all 0.2s; border: 2px solid transparent;
+  position: relative;
+}
+.lit-card:hover { transform: translateY(-3px); }
+.lit-card.libre {
+  background: #EAFAF1; border-color: #ABEBC6;
+}
+.lit-card.occupe {
+  background: #FDEDEC; border-color: #F1948A;
+}
+.lit-card.reserve {
+  background: #FEF5E7; border-color: #FAD7A0;
+}
+.lit-card.maintenance {
+  background: #F2F3F4; border-color: #BDC3C7;
+}
+.lit-numero {
+  font-size: 18px; font-weight: 800;
+  color: var(--bleu-nuit); margin-bottom: 4px;
+}
+.lit-statut-badge {
+  font-size: 10px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.5px;
+}
+.lit-card.libre .lit-statut-badge { color: var(--vert-sante); }
+.lit-card.occupe .lit-statut-badge { color: var(--rouge-urgence); }
+.lit-card.reserve .lit-statut-badge { color: var(--orange-alerte); }
+.lit-patient {
+  font-size: 10px; color: var(--gris-texte);
+  margin-top: 4px; white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis;
+}
+.lit-icone { font-size: 22px; margin-bottom: 6px; }
+.lit-card.libre .lit-icone { color: var(--vert-sante); }
+.lit-card.occupe .lit-icone { color: var(--rouge-urgence); }
+.lit-card.reserve .lit-icone { color: var(--orange-alerte); }
+</style>
+{% endblock %}
+
+{% block contenu_page %}
+
+<!-- Stats rapides -->
+<div class="row g-2 mb-4">
+  {% for nom, s in stats_services.items %}
+  <div class="col-6 col-md-3 col-xl-2">
+    <div class="panel p-3 text-center">
+      <div class="fw-bold fs-5">{{ s.libres }}/{{ s.total }}</div>
+      <div class="text-muted small">{{ nom }}</div>
+      <div style="height:4px;background:#F0F2F5;border-radius:2px;margin-top:6px">
+        {% if s.total > 0 %}
+        <div style="height:100%;border-radius:2px;
+             width:{% widthratio s.occupes s.total 100 %}%;
+             background:{% if s.occupes == s.total %}var(--rouge-urgence){% elif s.occupes > s.total|add:'-3' %}var(--orange-alerte){% else %}var(--vert-sante){% endif %}">
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- Filtres par service -->
+<div class="panel mb-4">
+  <div class="panel-body">
+    <div class="d-flex align-items-center gap-3 flex-wrap">
+      <span class="fw-semibold text-muted small">FILTRER :</span>
+      <a href="{% url 'hopital_lits' %}"
+         class="btn btn-sm {% if not service_actif %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+        Tous ({{ lits.count }})
+      </a>
+      {% for service in services %}
+      <a href="?service={{ service.nom }}"
+         class="btn btn-sm {% if service_actif == service.nom %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+        {{ service.nom }}
+      </a>
+      {% endfor %}
+
+      <div class="ms-auto d-flex gap-2">
+        <span class="badge bg-success px-3 py-2">
+          <i class="fa fa-bed me-1"></i>Libre
+        </span>
+        <span class="badge bg-danger px-3 py-2">
+          <i class="fa fa-bed me-1"></i>Occupé
+        </span>
+        <span class="badge bg-warning text-dark px-3 py-2">
+          <i class="fa fa-bed me-1"></i>Réservé
+        </span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Grille des lits -->
+{% regroup lits by service as lits_par_service %}
+{% for service_group in lits_par_service %}
+<div class="panel mb-4">
+  <div class="panel-header">
+    <h5>
+      <i class="fa fa-door-open me-2 text-primary"></i>
+      {{ service_group.grouper }}
+    </h5>
+    <div class="d-flex gap-3 text-muted small">
+      {% with lits_s=service_group.list %}
+      <span class="text-success fw-semibold">
+        {{ lits_s|length }} lits
+      </span>
+      {% endwith %}
+    </div>
+  </div>
+  <div class="lits-grid">
+    {% for lit in service_group.list %}
+    <div class="lit-card {{ lit.statut|lower }}"
+         onclick="clicLit({{ lit.id }}, '{{ lit.statut }}',
+                  '{{ lit.numero }}',
+                  '{% if lit.patient %}{{ lit.patient.nom_complet }}{% endif %}')">
+      <div class="lit-icone">
+        {% if lit.statut == 'LIBRE' %}
+          <i class="fa fa-bed"></i>
+        {% elif lit.statut == 'OCCUPE' %}
+          <i class="fa fa-person-bed"></i>
+        {% elif lit.statut == 'RESERVE' %}
+          <i class="fa fa-clock"></i>
+        {% else %}
+          <i class="fa fa-wrench"></i>
+        {% endif %}
+      </div>
+      <div class="lit-numero">{{ lit.numero }}</div>
+      <div class="lit-statut-badge">{{ lit.get_statut_display }}</div>
+      {% if lit.patient %}
+      <div class="lit-patient">{{ lit.patient.nom_complet }}</div>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% empty %}
+<div class="panel">
+  <div class="panel-body text-center py-5 text-muted">
+    <i class="fa fa-bed fa-3x mb-3 d-block"></i>
+    Aucun lit configuré pour cet hôpital
+  </div>
+</div>
+{% endfor %}
+
+<!-- Modal lit libre — Admettre patient -->
+<div class="modal fade" id="modalAdmettre" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header bg-success text-white">
+        <h5 class="modal-title fw-bold">
+          <i class="fa fa-bed me-2"></i>
+          Admettre un patient — Lit <span id="modal-lit-num"></span>
+        </h5>
+        <button type="button" class="btn-close btn-close-white"
+                data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Patient *</label>
+          <select class="form-select" id="select-patient">
+            <option value="">Choisir un patient...</option>
+            {% for p in patients %}
+            <option value="{{ p.id }}">
+              {{ p.nom_complet }} •
+              {{ p.groupe_sanguin }} •
+              {{ p.age }} ans
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+        <input type="hidden" id="lit-id-modal">
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary"
+                data-bs-dismiss="modal">Annuler</button>
+        <button type="button" class="btn btn-success fw-bold px-4"
+                onclick="admettrePatient()">
+          <i class="fa fa-check me-2"></i>Admettre
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal lit occupé — Libérer -->
+<div class="modal fade" id="modalLiberer" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header bg-danger text-white">
+        <h5 class="modal-title fw-bold">
+          <i class="fa fa-bed me-2"></i>
+          Libérer le lit <span id="modal-lit-num-2"></span>
+        </h5>
+        <button type="button" class="btn-close btn-close-white"
+                data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <p>
+          Patient actuellement dans ce lit :
+          <strong id="modal-patient-nom"></strong>
+        </p>
+        <div class="alert alert-warning">
+          <i class="fa fa-triangle-exclamation me-2"></i>
+          Le patient sera marqué comme "Sorti" de l'hôpital.
+        </div>
+        <input type="hidden" id="lit-id-modal-2">
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary"
+                data-bs-dismiss="modal">Annuler</button>
+        <button type="button" class="btn btn-danger fw-bold px-4"
+                onclick="libererLit()">
+          <i class="fa fa-door-open me-2"></i>Libérer le lit
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let modalAdmettre, modalLiberer;
+
+document.addEventListener('DOMContentLoaded', () => {
+  modalAdmettre = new bootstrap.Modal(
+    document.getElementById('modalAdmettre')
+  );
+  modalLiberer = new bootstrap.Modal(
+    document.getElementById('modalLiberer')
+  );
+});
+
+function clicLit(id, statut, numero, patient) {
+  if (statut === 'LIBRE') {
+    document.getElementById('modal-lit-num').textContent = numero;
+    document.getElementById('lit-id-modal').value = id;
+    document.getElementById('select-patient').value = '';
+    modalAdmettre.show();
+  } else if (statut === 'OCCUPE') {
+    document.getElementById('modal-lit-num-2').textContent = numero;
+    document.getElementById('lit-id-modal-2').value = id;
+    document.getElementById('modal-patient-nom').textContent =
+      patient || 'Inconnu';
+    modalLiberer.show();
+  } else {
+    showToast(`Lit ${numero} — ${statut}`, 'info');
+  }
+}
+
+async function admettrePatient() {
+  const litId = document.getElementById('lit-id-modal').value;
+  const patientId = document.getElementById('select-patient').value;
+
+  if (!patientId) {
+    showToast('Sélectionnez un patient !', 'warning');
+    return;
+  }
+
+  const form = new FormData();
+  form.append('lit_id', litId);
+  form.append('patient_id', patientId);
+  form.append('csrfmiddlewaretoken', getCsrf());
+
+  const resp = await fetch('{% url "hopital_admettre_patient" %}', {
+    method: 'POST', body: form
+  });
+  const data = await resp.json();
+
+  if (data.success) {
+    showToast(data.message, 'success');
+    modalAdmettre.hide();
+    setTimeout(() => location.reload(), 1500);
+  } else {
+    showToast(data.message, 'error');
+  }
+}
+
+async function libererLit() {
+  const litId = document.getElementById('lit-id-modal-2').value;
+
+  const resp = await fetch(`/hopital/lits/${litId}/liberer/`, {
+    method: 'POST',
+    headers: { 'X-CSRFToken': getCsrf() }
+  });
+  const data = await resp.json();
+
+  if (data.success) {
+    showToast(data.message, 'success');
+    modalLiberer.hide();
+    setTimeout(() => location.reload(), 1500);
+  } else {
+    showToast(data.message, 'error');
+  }
+}
+</script>
+{% endblock %}

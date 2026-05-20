@@ -1,0 +1,93 @@
+{% extends 'base_dashboard.html' %}
+{% load static %}
+
+{% block titre_page %}Laboratoire d'Analyses{% endblock %}
+{% block sous_titre_page %}Gestion des examens et résultats médicaux{% endblock %}
+
+{% block contenu_page %}
+<div class="container-fluid">
+    <!-- Stats Cards -->
+    <div class="row g-4 mb-4">
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm p-3">
+                <div class="d-flex align-items-center">
+                    <div class="bg-primary bg-opacity-10 p-3 rounded-3 me-3 text-primary">
+                        <i class="fa fa-vial fa-2x"></i>
+                    </div>
+                    <div>
+                        <h6 class="text-muted mb-1">En attente</h6>
+                        <h3 class="fw-bold mb-0">12</h3>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm p-3">
+                <div class="d-flex align-items-center text-warning">
+                    <div class="bg-warning bg-opacity-10 p-3 rounded-3 me-3">
+                        <i class="fa fa-microscope fa-2x"></i>
+                    </div>
+                    <div>
+                        <h6 class="text-muted mb-1">En cours</h6>
+                        <h3 class="fw-bold mb-0">5</h3>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm p-3">
+                <div class="d-flex align-items-center text-success">
+                    <div class="bg-success bg-opacity-10 p-3 rounded-3 me-3">
+                        <i class="fa fa-check-circle fa-2x"></i>
+                    </div>
+                    <div>
+                        <h6 class="text-muted mb-1">Terminées (24h)</h6>
+                        <h3 class="fw-bold mb-0">28</h3>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm p-3">
+                <div class="d-flex align-items-center text-danger">
+                    <div class="bg-danger bg-opacity-10 p-3 rounded-3 me-3">
+                        <i class="fa fa-exclamation-triangle fa-2x"></i>
+                    </div>
+                    <div>
+                        <h6 class="text-muted mb-1">Urgences</h6>
+                        <h3 class="fw-bold mb-0">3</h3>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Requests Table -->
+    <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white py-3">
+            <h5 class="mb-0 fw-bold"><i class="fa fa-list me-2"></i>Demandes d'analyses récentes</h5>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="bg-light">
+                        <tr>
+                            <th>Patient</th>
+                            <th>Analyse</th>
+                            <th>Date Demande</th>
+                            <th>Priorité</th>
+                            <th>Statut</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr class="text-center py-5">
+                            <td colspan="6" class="text-muted">Aucune donnée disponible pour le moment.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,126 @@
+{% extends 'base_dashboard.html' %}
+{% block titre_page %}Paramètres{% endblock %}
+{% block sous_titre_page %}{{ hopital.nom }}{% endblock %}
+
+{% block contenu_page %}
+<div class="row justify-content-center">
+  <div class="col-xl-8">
+
+    {% if messages %}
+      {% for message in messages %}
+        <div class="alert alert-{{ message.tags }} alert-dismissible fade show mb-4">
+          {{ message }}
+          <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+      {% endfor %}
+    {% endif %}
+
+    <div class="panel mb-4">
+      <div class="panel-header">
+        <h5>
+          <i class="fa fa-hospital me-2 text-primary"></i>
+          Informations de l'hôpital
+        </h5>
+        <span class="badge-statut actif">{{ hopital.get_statut_display }}</span>
+      </div>
+      <div class="panel-body">
+
+        <!-- Infos non modifiables -->
+        <div class="row g-3 mb-4">
+          <div class="col-md-6">
+            <label class="form-label fw-semibold text-muted">Nom</label>
+            <div class="form-control bg-light">{{ hopital.nom }}</div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-semibold text-muted">Type</label>
+            <div class="form-control bg-light">
+              {{ hopital.get_type_display }}
+            </div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-semibold text-muted">Ville</label>
+            <div class="form-control bg-light">
+              {{ hopital.ville }}, {{ hopital.pays }}
+            </div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-semibold text-muted">
+              Capacité lits
+            </label>
+            <div class="form-control bg-light">
+              {{ hopital.capacite_lits }} lits
+            </div>
+          </div>
+        </div>
+
+        <hr>
+        <p class="text-muted small mb-3">
+          <i class="fa fa-pen me-1"></i>
+          Vous pouvez modifier les informations de contact ci-dessous.
+          Pour modifier le nom ou la capacité, contactez l'administrateur.
+        </p>
+
+        <!-- Infos modifiables -->
+        <form method="POST">
+          {% csrf_token %}
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Téléphone</label>
+              <input type="tel" name="telephone" class="form-control"
+                     value="{{ hopital.telephone }}">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Email</label>
+              <input type="email" name="email" class="form-control"
+                     value="{{ hopital.email }}">
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-semibold">Adresse</label>
+              <textarea name="adresse" class="form-control"
+                        rows="2">{{ hopital.adresse }}</textarea>
+            </div>
+            <div class="col-12">
+              <button type="submit" class="btn btn-primary px-5">
+                <i class="fa fa-save me-2"></i>
+                Enregistrer les modifications
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Mon profil directeur -->
+    <div class="panel">
+      <div class="panel-header">
+        <h5>
+          <i class="fa fa-user-tie me-2 text-primary"></i>
+          Mon profil Directeur
+        </h5>
+      </div>
+      <div class="panel-body">
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label fw-semibold text-muted">Nom complet</label>
+            <div class="form-control bg-light">
+              {{ request.user.get_full_name }}
+            </div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-semibold text-muted">Email</label>
+            <div class="form-control bg-light">
+              {{ request.user.email }}
+            </div>
+          </div>
+          <div class="col-12">
+            <a href="{% url 'profil' %}" class="btn btn-outline-primary">
+              <i class="fa fa-pen me-2"></i>Modifier mon profil
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}

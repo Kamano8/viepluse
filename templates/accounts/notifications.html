@@ -1,0 +1,61 @@
+{% extends 'base_dashboard.html' %}
+{% block titre_page %}Mes Notifications{% endblock %}
+
+{% block contenu_page %}
+
+<div class="panel">
+  <div class="panel-header">
+    <h5>
+      <i class="fa fa-bell me-2 text-primary"></i>
+      Mes Notifications
+    </h5>
+    <span class="badge bg-primary">
+      {{ notifications|length }}
+    </span>
+  </div>
+  <div class="panel-body p-0">
+    {% for notif in notifications %}
+    <div class="d-flex align-items-start gap-3 px-4 py-3 border-bottom
+                {% if not notif.lue %}bg-light{% endif %}">
+      <div style="width:40px;height:40px;border-radius:10px;
+           display:flex;align-items:center;justify-content:center;
+           flex-shrink:0;font-size:16px;
+           background:{% if notif.type == 'URGENCE' %}#FDEDEC{% elif notif.type == 'LABO' %}#EBF5FB{% elif notif.type == 'RDV' %}#EAFAF1{% else %}#FEF9E7{% endif %};
+           color:{% if notif.type == 'URGENCE' %}#E74C3C{% elif notif.type == 'LABO' %}#2980B9{% elif notif.type == 'RDV' %}#27AE60{% else %}#F39C12{% endif %}">
+        {% if notif.type == 'URGENCE' %}
+          <i class="fa fa-truck-medical"></i>
+        {% elif notif.type == 'LABO' %}
+          <i class="fa fa-flask"></i>
+        {% elif notif.type == 'RDV' %}
+          <i class="fa fa-calendar"></i>
+        {% elif notif.type == 'STOCK' %}
+          <i class="fa fa-pills"></i>
+        {% else %}
+          <i class="fa fa-bell"></i>
+        {% endif %}
+      </div>
+      <div class="flex-grow-1">
+        <div class="fw-semibold">{{ notif.titre }}</div>
+        <div class="text-muted small">{{ notif.message }}</div>
+        <div class="text-muted" style="font-size:11px;margin-top:4px">
+          {{ notif.date_creation|timesince }} ago
+        </div>
+      </div>
+      {% if not notif.lue %}
+        <div style="width:8px;height:8px;border-radius:50%;
+             background:var(--bleu-medical);margin-top:6px;
+             flex-shrink:0">
+        </div>
+      {% endif %}
+    </div>
+    {% empty %}
+    <div class="text-center py-5 text-muted">
+      <i class="fa fa-bell-slash fa-3x mb-3 d-block"></i>
+      <div>Aucune notification</div>
+      <small>Vous êtes à jour !</small>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+{% endblock %}
